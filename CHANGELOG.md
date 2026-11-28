@@ -6,6 +6,9 @@ All notable changes to this project are documented here.
 
 - **The SwiftUI app has help by screen and level, and a diagnostic to share:** a help button under the header opens the topic of the page in front, with the levels basic, advanced, technical or all and a search over every topic; About shares a short report of the app and its switches with no address, user name, token, fingerprint, server or robot name. Texts in the eight languages. Tested on an iPhone simulator only.
 
+- The server client and the recorded server answers now come from SDK 0.7.8, and the continuous integration fetches that tag.
+
+- **The remembered language is kept by the shared keeper of the SDK:** the app takes HYDRA-UMC-SDK v0.7.7 and drops its own copy of the language preferences; the saved choice and its key are the same.
 
 - **The README describes how the app reaches the server:** HTTPS by default, plain HTTP only where the Security settings allow it, and an optional pinned certificate; it still said there was none of this.
 
