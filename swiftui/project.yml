@@ -57,6 +57,9 @@ targets:
         NSFaceIDUsageDescription: Confirms that it is you before restoring a saved session.
         NSLocalNetworkUsageDescription: Connects to your HYDRA-UMC server on the local network.
         NSCameraUsageDescription: Reads the pairing QR code of your server.
+        NSBluetoothAlwaysUsageDescription: Reads the state of a HYDRA-UMC device nearby over Bluetooth, only when you open that page.
+        NSMicrophoneUsageDescription: Listens while you dictate a question for the assistant, only when you press the microphone.
+        NSSpeechRecognitionUsageDescription: Turns what you dictate into text for the assistant; it is not sent anywhere until you press Send.
         NSBonjourServices: [_hydra._tcp]
         NSAppTransportSecurity:
           # plain http is allowed only for addresses of the local network, and the app itself only uses it when the person allows it

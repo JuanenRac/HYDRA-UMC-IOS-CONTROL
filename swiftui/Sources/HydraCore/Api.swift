@@ -50,12 +50,18 @@ public struct ApiError: Error, Equatable {
     public var message: String?
     /// The revision the server is at, when a refusal says it.
     public var revision: String?
+    /// The refused sign-in said a code of the second step is needed.
+    public var totpRequired: Bool
+    /// The `Retry-After` of a refusal, in seconds.
+    public var retryAfter: Int?
 
-    public init(status: Int, code: String? = nil, message: String? = nil, revision: String? = nil) {
+    public init(status: Int, code: String? = nil, message: String? = nil, revision: String? = nil, totpRequired: Bool = false, retryAfter: Int? = nil) {
         self.status = status
         self.code = code
         self.message = message
         self.revision = revision
+        self.totpRequired = totpRequired
+        self.retryAfter = retryAfter
     }
 
     public var isRevisionMismatch: Bool { status == 412 || code == "revision-mismatch" }
@@ -124,8 +130,8 @@ public final class HydraClient {
 
     public var baseUrl: String { address.baseUrl(tls: usesTls) }
 
-    private var clientHeaders: [String: String] { ["X-Hydra-Client": clientHeader] }
-    private var authHeaders: [String: String] { authToken.map { ["Authorization": "Bearer \($0)"] } ?? [:] }
+    var clientHeaders: [String: String] { ["X-Hydra-Client": clientHeader] }
+    var authHeaders: [String: String] { authToken.map { ["Authorization": "Bearer \($0)"] } ?? [:] }
     /// For what is not read through this client (the camera stream): who asks and the session.
     public var mediaHeaders: [String: String] { clientHeaders.merging(authHeaders) { _, new in new } }
 
@@ -170,7 +176,7 @@ public final class HydraClient {
     // MARK: - Sending
 
     /// One request with its total time limit.
-    private func send(_ request: HttpRequest) async throws -> HttpResponse {
+    func send(_ request: HttpRequest) async throws -> HttpResponse {
         if listenOnly(), !ListenOnly.allows(method: request.method, path: URL(string: request.url)?.path ?? "", body: request.body) {
             throw ApiError(status: 423, code: "listen-only")
         }
@@ -188,7 +194,7 @@ public final class HydraClient {
     }
 
     /// A request with the session: an expired one is renewed once and the request repeated once.
-    private func authed(method: String, path: String, headers: [String: String] = [:], body: Data? = nil, timeout: TimeInterval) async throws -> [String: Any] {
+    func authed(method: String, path: String, headers: [String: String] = [:], body: Data? = nil, timeout: TimeInterval) async throws -> [String: Any] {
         func attempt() async throws -> [String: Any] {
             var all = clientHeaders.merging(headers) { _, new in new }.merging(authHeaders) { _, new in new }
             if body != nil { all["Content-Type"] = "application/json" }
@@ -211,11 +217,17 @@ public final class HydraClient {
         (try? JSONSerialization.data(withJSONObject: value, options: [.sortedKeys])) ?? Data("{}".utf8)
     }
 
+    /// What a refusal of the server says, with its `Retry-After` and the flag of the second step.
+    nonisolated static func apiError(_ response: HttpResponse) -> ApiError {
+        let body = object(response.body)
+        return ApiError(status: response.status, code: body?["code"] as? String, message: body?["error"] as? String, revision: revisionOf(body),
+                        totpRequired: body?["totpRequired"] as? Bool == true,
+                        retryAfter: Int(response.headers["retry-after"]?.trimmingCharacters(in: .whitespaces) ?? ""))
+    }
+
     nonisolated static func expectObject(_ response: HttpResponse) throws -> [String: Any] {
         let body = object(response.body)
-        guard (200..<300).contains(response.status) else {
-            throw ApiError(status: response.status, code: body?["code"] as? String, message: body?["error"] as? String, revision: revisionOf(body))
-        }
+        guard (200..<300).contains(response.status) else { throw apiError(response) }
         guard let body else { throw ApiError(status: response.status, code: "not-json") }
         return body
     }

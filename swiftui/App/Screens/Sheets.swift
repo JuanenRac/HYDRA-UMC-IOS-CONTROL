@@ -157,6 +157,7 @@ struct SecuritySheet: View {
     @State private var fingerprint = ""
     @State private var read: (fingerprint: String, subject: String)?
     @State private var notice: String?
+    @State private var authority = ""
 
     private var address: ServerAddress? {
         if model.controller.signedIn { return model.controller.server?.address }
@@ -177,6 +178,14 @@ struct SecuritySheet: View {
         model.controller.setTls(model.controller.tlsSettings.withPin(value.isEmpty ? nil : value, for: address))
         fingerprint = Fingerprint.normalize(value) ?? ""
         read = nil
+        notice = nil
+    }
+
+    /// The authority the certificate of this server must come from, used when no fingerprint is kept for it. Empty drops it.
+    private func saveAuthority() {
+        guard let address else { notice = model.tr("securityNeedsHost"); return }
+        guard let settings = model.controller.tlsSettings.withCa(authority, for: address) else { notice = model.tr("securityCaInvalid"); return }
+        model.controller.setTls(settings)
         notice = nil
     }
 
@@ -222,8 +231,27 @@ struct SecuritySheet: View {
                 }
                 if let notice { Text(notice).font(.system(size: 13)).foregroundColor(Theme.alert) }
             }
+            Panel {
+                Text(model.tr("securityCaLabel")).font(.system(size: 13, weight: .semibold))
+                TextEditor(text: $authority)
+                    .font(.system(size: 11, design: .monospaced))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .scrollContentBackground(.hidden)
+                    .frame(minHeight: 110)
+                    .padding(6)
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Theme.outline, lineWidth: 1))
+                    .accessibilityIdentifier("security-ca")
+                Button(model.tr("commonSave"), action: saveAuthority).buttonStyle(PrimaryButtonStyle())
+            }
         }
-        .onAppear { if let address { fingerprint = model.controller.tlsSettings.pin(for: address) ?? "" } }
+        .onAppear {
+            if let address {
+                fingerprint = model.controller.tlsSettings.pin(for: address) ?? ""
+                authority = model.controller.tlsSettings.customCa(for: address) ?? ""
+            }
+        }
     }
 }
 

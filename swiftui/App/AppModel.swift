@@ -20,6 +20,8 @@ final class AppModel: ObservableObject {
     enum LoginAction { case search, scan }
 
     let stopWindows = StopWindows()
+    /// The microphone of the assistant: one at a time, whichever sheet asks.
+    let dictation = Dictation()
     let cameraStreams: CameraStreamTransport
     /// The certificate rules for the 3D viewer; nil with the pretend server.
     var viewerTrust: TrustDelegate? { transport?.trust }

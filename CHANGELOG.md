@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The SwiftUI app has the account and administration pages:** the second step of the sign-in (turn it on with the password and a first code, the key and the recovery codes hidden until asked for and dropped when the page closes, new codes, turn it off), the access options of the server (only what changed is sent, a value fixed by the server stays locked, every change that lowers protection is asked about), the audit record (read as the server sent it, with the chain of hashes checked on the phone), who connects, the ecosystem, the text assistant with optional dictation (on the device unless the person allows Apple's online recognition, off by default), the check of the connection, the log of the session and a certificate authority of your own for a server. A strict lock keeps the saved session where only Face ID or Touch ID opens it (off by default). Bluetooth LE reads the state of a nearby device; it is experimental and was tested against a simulated link only. Texts in the eight languages. Not run on a real iPhone, server, device or microphone.
+
 - **The SwiftUI app has help by screen and level, and a diagnostic to share:** a help button under the header opens the topic of the page in front, with the levels basic, advanced, technical or all and a search over every topic; About shares a short report of the app and its switches with no address, user name, token, fingerprint, server or robot name. Texts in the eight languages. Tested on an iPhone simulator only.
 
 - The server client and the recorded server answers now come from SDK 0.7.8, and the continuous integration fetches that tag.
