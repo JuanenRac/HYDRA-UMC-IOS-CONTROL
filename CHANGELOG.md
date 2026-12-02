@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+- **An unsigned build of the app, for people without an Apple Developer account:** a new workflow that runs by hand only (*iOS unsigned build*) builds the Flutter app for the iPhone simulator and packs an IPA for a real iPhone with the signature switched off (`flutter build ios --release --no-codesign`), and keeps both as artifacts with their SHA-256 in the summary of the run. The IPA can be signed by its owner with their own Apple ID in AltStore or Sideloadly (a signature of 7 days, renewed from the same tool); push notifications do not work in a build signed that way. Nothing is signed, published or released by the workflow and no secret is used. Built by the CI only; not run on an iPhone.
+
 ## [0.3.8] - The SwiftUI app has the account and administration pages
 
 - **The SwiftUI app has the account and administration pages:** the second step of the sign-in (turn it on with the password and a first code, the key and the recovery codes hidden until asked for and dropped when the page closes, new codes, turn it off), the access options of the server (only what changed is sent, a value fixed by the server stays locked, every change that lowers protection is asked about), the audit record (read as the server sent it, with the chain of hashes checked on the phone), who connects, the ecosystem, the text assistant with optional dictation (on the device unless the person allows Apple's online recognition, off by default), the check of the connection, the log of the session and a certificate authority of your own for a server. A strict lock keeps the saved session where only Face ID or Touch ID opens it (off by default). Bluetooth LE reads the state of a nearby device; it is experimental and was tested against a simulated link only. Texts in the eight languages. Not run on a real iPhone, server, device or microphone.
