@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+- **The SwiftUI app shows the arm state of the tools, read only:** the server part of Alerts now also lists, on demand, what the safety zones service last heard of each URTC tool (`GET /api/tool-arms`): armed, disarmed, or armed or unknown with an old report, which is never shown as safe, with how long ago it was heard. Nothing is armed, disarmed or reset from the app; a server that does not report it, a service that is not connected and an account that may not read it are each told, in the eight languages. The same reading as the panel of the studio and the Android app. Tested with a pretend server only.
+
 ## [0.3.8] - The SwiftUI app has the account and administration pages
 
 - **The SwiftUI app has the account and administration pages:** the second step of the sign-in (turn it on with the password and a first code, the key and the recovery codes hidden until asked for and dropped when the page closes, new codes, turn it off), the access options of the server (only what changed is sent, a value fixed by the server stays locked, every change that lowers protection is asked about), the audit record (read as the server sent it, with the chain of hashes checked on the phone), who connects, the ecosystem, the text assistant with optional dictation (on the device unless the person allows Apple's online recognition, off by default), the check of the connection, the log of the session and a certificate authority of your own for a server. A strict lock keeps the saved session where only Face ID or Touch ID opens it (off by default). Bluetooth LE reads the state of a nearby device; it is experimental and was tested against a simulated link only. Texts in the eight languages. Not run on a real iPhone, server, device or microphone.

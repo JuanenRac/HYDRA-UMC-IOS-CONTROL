@@ -113,6 +113,18 @@ public extension HydraController {
                 break
             }
         }
+        if !sessionEnded, client === self.client {
+            do {
+                if let arms = ToolArmsReading.parse(try await client.toolArms()) {
+                    result.toolArms = arms
+                } else {
+                    result.toolArmsProblem = .unavailable
+                }
+            } catch {
+                result.toolArmsProblem = ReadingProblem.of(error)
+                sessionEnded = result.toolArmsProblem == .session
+            }
+        }
         guard client === self.client else { return }
         serverReading = result
         if sessionEnded { self.sessionEnded() }

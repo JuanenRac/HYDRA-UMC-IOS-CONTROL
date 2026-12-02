@@ -293,4 +293,52 @@ public struct ServerReading: Equatable, Sendable {
     public var faultsProblem: ReadingProblem?
     public var boards: [BoardHealth] = []
     public var boardsProblem: ReadingProblem?
+    public var toolArms: ToolArmsReading?
+    public var toolArmsProblem: ReadingProblem?
+}
+
+/// What a report of the arm state of one tool says once its age is counted. An old report is never read as safe: armed and old is a
+/// warning, disarmed and old is unknown (the rule of the panel of the server).
+public enum ToolArmState: Equatable, Sendable { case armed, disarmed, armedOld, unknown }
+
+/// One robot and tool as the safety zones service last heard it, `ageS` seconds ago.
+public struct ToolArmLine: Equatable, Sendable {
+    public var robot: String
+    public var toolId: Int
+    public var state: ToolArmState
+    public var ageS: Int
+}
+
+/// The arm state of the URTC tools (`GET /api/tool-arms`), read only: nothing here arms, disarms or stops a tool.
+public struct ToolArmsReading: Equatable, Sendable {
+    /// How many tools the app lists.
+    public static let listLimit = 64
+    public var lines: [ToolArmLine]
+    public var armedCount: Int
+    public var staleCount: Int
+    public var ttlS: Int
+
+    public static func state(armed: Bool, stale: Bool) -> ToolArmState {
+        if !stale { return armed ? .armed : .disarmed }
+        return armed ? .armedOld : .unknown
+    }
+
+    /// The answer of the server as the screen shows it, sorted by robot and tool, an age never negative and a long name cut; nil when it
+    /// is not that answer. What cannot be read is left out.
+    public static func parse(_ json: [String: Any]) -> ToolArmsReading? {
+        guard let arms = json["arms"] as? [Any] else { return nil }
+        func whole(_ value: Any?, top: Double) -> Int {
+            Int(Swift.min(Swift.max((value as? NSNumber)?.doubleValue ?? 0, 0), top))
+        }
+        let lines = arms.compactMap { entry -> ToolArmLine? in
+            guard let map = entry as? [String: Any], let tool = (map["toolId"] as? NSNumber)?.intValue else { return nil }
+            let robot = (map["robot"] as? String) ?? (map["robot"] as? NSNumber)?.stringValue ?? ""
+            guard !robot.isEmpty else { return nil }
+            let kind = ToolArmsReading.state(armed: map["armed"] as? Bool == true, stale: map["stale"] as? Bool != false)
+            return ToolArmLine(robot: String(robot.prefix(64)), toolId: tool, state: kind, ageS: whole(map["ageSeconds"], top: Double(Int32.max)))
+        }
+        .sorted { ($0.robot, $0.toolId) < ($1.robot, $1.toolId) }
+        return ToolArmsReading(lines: Array(lines.prefix(listLimit)), armedCount: whole(json["armedCount"], top: Double(Int32.max)),
+                               staleCount: whole(json["staleCount"], top: Double(Int32.max)), ttlS: whole(json["ttlSeconds"], top: 86_400))
+    }
 }

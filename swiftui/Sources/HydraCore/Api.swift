@@ -363,6 +363,11 @@ public final class HydraClient {
         try await authed(method: "GET", path: "/api/ecosystem/node-health?slot=\(slot)", timeout: 5)
     }
 
+    /// The arm state of the URTC tools. Read only: the reset route of the same service is not used by the app.
+    public func toolArms() async throws -> [String: Any] {
+        try await authed(method: "GET", path: "/api/tool-arms", timeout: 5)
+    }
+
     public func registerPush(_ token: String, locale: String) async throws {
         _ = try await authed(method: "POST", path: "/api/push/devices", body: HydraClient.json(["token": token, "platform": "ios", "locale": locale]), timeout: 10)
     }
