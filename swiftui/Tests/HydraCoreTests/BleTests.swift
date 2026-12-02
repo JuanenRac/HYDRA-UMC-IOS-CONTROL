@@ -135,7 +135,8 @@ final class FakeGatt: BleGattConnector {
 
 @MainActor
 final class BleClientTests: XCTestCase {
-    private func make(_ gatt: FakeGatt, timers: ManualTimers = ManualTimers()) -> (client: HydraBleClient, status: () -> [BleStatus], errors: () -> [BleError], settings: () -> [String]) {
+    private func make(_ gatt: FakeGatt, timers suppliedTimers: ManualTimers? = nil) -> (client: HydraBleClient, status: () -> [BleStatus], errors: () -> [BleError], settings: () -> [String]) {
+        let timers = suppliedTimers ?? ManualTimers()
         let client = HydraBleClient(connector: gatt, deviceId: "device-1", schedule: { timers.add($0, $1) })
         var statuses: [BleStatus] = []
         var errors: [BleError] = []
