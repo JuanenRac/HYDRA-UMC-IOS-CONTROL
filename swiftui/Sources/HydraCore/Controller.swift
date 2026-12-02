@@ -39,6 +39,10 @@ public enum PrefKey {
     public static let controllerId = "hydra_controller_id"
     public static let firstRunDone = "hydra_first_run_done"
     public static let skipMobileVpn = "hydra_scan_skip_mobile_vpn"
+    /// The saved session sits in a Keychain item that only Face ID or Touch ID opens. The Keychain store reads it too.
+    public static let strictBiometric = "hydra_strict_biometric"
+    public static let dictation = "hydra_dictation"
+    public static let dictationOnline = "hydra_dictation_online"
 }
 
 @MainActor
@@ -46,7 +50,7 @@ public final class HydraController {
     private let transport: HttpTransport
     private let discoveryTransport: HttpTransport
     let prefs: PrefsStore
-    private let secrets: SecretStore
+    let secrets: SecretStore
     let push: PushPlatform
     /// What the phone saw and received, the newest first. Kept between runs.
     public internal(set) var notices: [Notice] = [] {
@@ -60,12 +64,14 @@ public final class HydraController {
     var alertRules = AlertRules()
     public internal(set) var serverReading: ServerReading? { didSet { changed() } }
     public internal(set) var readingServer = false { didSet { changed() } }
+    /// What the app did in this run (kept in memory only); see `logTelemetry`.
+    public internal(set) var telemetry: [TelemetryLine] = [] { didSet { changed() } }
     public internal(set) var pushEnabled = false { didSet { changed() } }
     public internal(set) var pushState = PushState.off { didSet { changed() } }
     /// One session per server, by `ServerAddress.key`.
     private var stores: [String: SessionStore] = [:]
-    private let auth: DeviceAuth
-    private let appVersion: String
+    let auth: DeviceAuth
+    let appVersion: String
     let sequence = CommandSequence()
 
     /// What the Control screen does; made when it is first used.
@@ -409,6 +415,7 @@ public final class HydraController {
     }
 
     private func linkChanged(_ status: LinkStatus) {
+        if status != link { logTelemetry("live link: \(status)") }
         link = status
         // the progress of a flash is only true while the server is sending it
         if status == .disconnected {
@@ -519,6 +526,7 @@ public final class HydraController {
             made.authToken = grant.token
             bind(made)
             sessions(address).save(token: grant.token, username: user, refreshToken: grant.refreshToken, replaceRefreshToken: true)
+            logTelemetry("sign-in accepted")
             budget.reset()
             let known = savedServers.first { $0.address.key == address.key }
             let entry = SavedServer(address: address, name: known?.name ?? address.host, useTls: made.usesTls)
@@ -530,6 +538,7 @@ public final class HydraController {
             secondFactor = .none
             await enterMain()
         } catch let need as SecondFactorRequired {
+            logTelemetry("sign-in needs the code of the second step")
             if let seconds = need.waitSeconds {
                 secondFactor = .wait(seconds: seconds)
             } else {
@@ -538,6 +547,7 @@ public final class HydraController {
         } catch TransportError.tls {
             message = Message("errTlsFailed")
         } catch is ApiError {
+            logTelemetry("sign-in refused")
             message = Message("errLoginFailed")
         } catch {
             message = Message("errNoAnswer")
@@ -565,6 +575,7 @@ public final class HydraController {
     }
 
     private func dropSession(_ reason: Message? = nil) {
+        logTelemetry("session closed")
         if let address = client?.address {
             // while the client still has its token
             forgetPush(address.key, client: client)
@@ -629,6 +640,7 @@ public final class HydraController {
         }
         let outcome = await GlobalStop.run(client: client, roster: roster, sequence: sequence)
         guard mine == generation else { return }
+        if case .answered = outcome { logTelemetry("STOP answered") } else { logTelemetry("STOP not confirmed") }
         switch outcome {
         case .answered(let result):
             stopUnconfirmed = false

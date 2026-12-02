@@ -204,6 +204,8 @@ struct MoreView: View {
             }
             ControlSettings()
             NotificationSettings()
+            AccountSettings()
+            AdminMenu()
             MenuRow(symbol: "cube", title: model.tr("viewerOpen"), subtitle: model.tr("viewerHint")) { viewerOpen = true }
                 .accessibilityIdentifier("more-viewer")
             Panel {

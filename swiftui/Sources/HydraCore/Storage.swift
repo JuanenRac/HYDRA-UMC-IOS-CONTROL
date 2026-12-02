@@ -9,6 +9,12 @@ public protocol SecretStore: AnyObject {
     func delete(_ key: String) throws
     /// Everything this app ever kept there.
     func deleteAll() throws
+    /// Keeps what is stored where only Face ID or Touch ID opens it (or back where the phone being unlocked is enough). A store without that does nothing.
+    func setStrict(_ on: Bool) throws
+}
+
+public extension SecretStore {
+    func setStrict(_ on: Bool) throws {}
 }
 
 /// Ordinary (not secret) preferences.

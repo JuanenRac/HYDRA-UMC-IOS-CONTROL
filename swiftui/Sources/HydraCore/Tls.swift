@@ -51,12 +51,45 @@ public struct TlsSettings: Equatable, Codable, Sendable {
     /// SHA-256 of the whole certificate, by `ServerAddress.key`.
     public var pins: [String: String]
     public var allowPlainWithPin: Bool
+    /// The certificate authority (PEM) a server's certificate must come from, by `ServerAddress.key`; used when no fingerprint is kept for the server.
+    public var customCas: [String: String]
 
-    public init(allowPlainHttp: Bool = false, allowPlainRemote: Bool = false, pins: [String: String] = [:], allowPlainWithPin: Bool = false) {
+    public init(allowPlainHttp: Bool = false, allowPlainRemote: Bool = false, pins: [String: String] = [:], allowPlainWithPin: Bool = false, customCas: [String: String] = [:]) {
         self.allowPlainHttp = allowPlainHttp
         self.allowPlainRemote = allowPlainRemote
         self.pins = pins
         self.allowPlainWithPin = allowPlainWithPin
+        self.customCas = customCas
+    }
+
+    private enum CodingKeys: String, CodingKey { case allowPlainHttp, allowPlainRemote, pins, allowPlainWithPin, customCas }
+
+    /// What was saved before a field existed reads with that field off.
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        allowPlainHttp = try values.decodeIfPresent(Bool.self, forKey: .allowPlainHttp) ?? false
+        allowPlainRemote = try values.decodeIfPresent(Bool.self, forKey: .allowPlainRemote) ?? false
+        pins = try values.decodeIfPresent([String: String].self, forKey: .pins) ?? [:]
+        allowPlainWithPin = try values.decodeIfPresent(Bool.self, forKey: .allowPlainWithPin) ?? false
+        customCas = try values.decodeIfPresent([String: String].self, forKey: .customCas) ?? [:]
+    }
+
+    /// The PEM of the authority kept for a server, or nil.
+    public func customCa(for address: ServerAddress) -> String? {
+        customCas[address.key].flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// Keeps (or with nil or an empty text, drops) the authority of a server. nil when the text is not a certificate in PEM form.
+    public func withCa(_ pem: String?, for address: ServerAddress) -> TlsSettings? {
+        var copy = self
+        let text = (pem ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty {
+            copy.customCas[address.key] = nil
+            return copy
+        }
+        guard CertificateAuthority.der(fromPem: text) != nil else { return nil }
+        copy.customCas[address.key] = text
+        return copy
     }
 
     public func pin(for address: ServerAddress) -> String? { pins[address.key].flatMap(Fingerprint.normalize) }
@@ -143,5 +176,21 @@ public enum CertificateDates {
     public static func pinMatches(pin: String, sha256: String, der: Data, now: Date = Date()) -> Bool {
         guard Fingerprint.normalize(pin) == Fingerprint.normalize(sha256), Fingerprint.normalize(pin) != nil, let window = window(der: der) else { return false }
         return now >= window.notBefore && now <= window.notAfter
+    }
+}
+
+/// A certificate authority the person pastes as text (PEM): it has to be one certificate, and in date, to be kept.
+public enum CertificateAuthority {
+    private static let begin = "-----BEGIN CERTIFICATE-----"
+    private static let end = "-----END CERTIFICATE-----"
+
+    /// The DER form of the only certificate of the text, or nil.
+    public static func der(fromPem pem: String, now: Date = Date()) -> Data? {
+        let text = pem.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard text.hasPrefix(begin), text.hasSuffix(end), text.components(separatedBy: begin).count == 2 else { return nil }
+        let body = text.dropFirst(begin.count).dropLast(end.count).filter { !$0.isWhitespace }
+        guard !body.isEmpty, body.count <= 20_000, let data = Data(base64Encoded: String(body)), data.first == 0x30,
+              let window = CertificateDates.window(der: data), now <= window.notAfter else { return nil }
+        return data
     }
 }

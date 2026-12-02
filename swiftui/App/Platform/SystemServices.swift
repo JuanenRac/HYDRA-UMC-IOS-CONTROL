@@ -31,7 +31,20 @@ final class TrustDelegate: NSObject, URLSessionDelegate, @unchecked Sendable {
             completionHandler(.useCredential, URLCredential(trust: trust))
             return
         }
-        guard let pin = current().pin(for: ServerAddress(host: space.host, port: space.port)) else {
+        let address = ServerAddress(host: space.host, port: space.port)
+        guard let pin = current().pin(for: address) else {
+            // no fingerprint kept: the authority the person named for this server, else the system
+            if let pem = current().customCa(for: address), let der = CertificateAuthority.der(fromPem: pem), let anchor = SecCertificateCreateWithData(nil, der as CFData) {
+                SecTrustSetAnchorCertificates(trust, [anchor] as CFArray)
+                SecTrustSetAnchorCertificatesOnly(trust, true)
+                var failure: CFError?
+                if SecTrustEvaluateWithError(trust, &failure) {
+                    completionHandler(.useCredential, URLCredential(trust: trust))
+                } else {
+                    completionHandler(.cancelAuthenticationChallenge, nil)
+                }
+                return
+            }
             completionHandler(.performDefaultHandling, nil)
             return
         }
@@ -140,10 +153,20 @@ final class UrlSessionTransport: HttpTransport, @unchecked Sendable {
     }
 }
 
-/// The Keychain of the phone: readable after the first unlock, and never leaves this device.
+/// The Keychain of the phone: readable after the first unlock, and never leaves this device. With the strict lock on, each item is made so that only Face ID or
+/// Touch ID opens it (the one now enrolled: a face or finger added later makes it unreadable, and the person signs in again).
 final class KeychainSecrets: SecretStore {
     private let service = "com.hydraumc.hydraUmcControl.native"
     struct Failure: Error { let status: OSStatus }
+
+    private var strict: Bool { UserDefaults.standard.string(forKey: PrefKey.strictBiometric) == "1" }
+
+    /// One check of the person serves the reads that follow it for a few minutes, so a session of three items asks once.
+    private lazy var context: LAContext = {
+        let made = LAContext()
+        made.touchIDAuthenticationAllowableReuseDuration = LATouchIDAuthenticationMaximumAllowableReuseDuration
+        return made
+    }()
 
     private func base(_ key: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: key]
@@ -153,7 +176,16 @@ final class KeychainSecrets: SecretStore {
         try delete(key)
         var item = base(key)
         item[kSecValueData as String] = Data(value.utf8)
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        if strict {
+            var error: Unmanaged<CFError>?
+            guard let access = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly, .biometryCurrentSet, &error) else {
+                throw Failure(status: errSecParam)
+            }
+            item[kSecAttrAccessControl as String] = access
+            item[kSecUseAuthenticationContext as String] = context
+        } else {
+            item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        }
         let status = SecItemAdd(item as CFDictionary, nil)
         if status != errSecSuccess { throw Failure(status: status) }
     }
@@ -162,6 +194,7 @@ final class KeychainSecrets: SecretStore {
         var query = base(key)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
+        if strict { query[kSecUseAuthenticationContext as String] = context }
         var out: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &out)
         if status == errSecItemNotFound { return nil }
@@ -177,6 +210,36 @@ final class KeychainSecrets: SecretStore {
     func deleteAll() throws {
         let status = SecItemDelete([kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service] as CFDictionary)
         if status != errSecSuccess && status != errSecItemNotFound { throw Failure(status: status) }
+    }
+
+    /// The names of what is kept, without opening any of it.
+    private func accounts() throws -> [String] {
+        var query = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service] as [String: Any]
+        query[kSecReturnAttributes as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitAll
+        var out: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &out)
+        if status == errSecItemNotFound { return [] }
+        guard status == errSecSuccess, let rows = out as? [[String: Any]] else { throw Failure(status: status) }
+        return rows.compactMap { $0[kSecAttrAccount as String] as? String }
+    }
+
+    /// Everything is read with the rules in force, then written again with the new ones. When a read fails nothing is changed; the flag follows the rules the items
+    /// were written with, so a failure half way leaves the store as readable as it was.
+    func setStrict(_ on: Bool) throws {
+        let was = strict
+        let kept = try accounts().compactMap { account -> (String, String)? in
+            guard let value = try read(account) else { return nil }
+            return (account, value)
+        }
+        UserDefaults.standard.set(on ? "1" : "0", forKey: PrefKey.strictBiometric)
+        do {
+            for (account, value) in kept { try write(account, value) }
+        } catch {
+            UserDefaults.standard.set(was ? "1" : "0", forKey: PrefKey.strictBiometric)
+            for (account, value) in kept { try? write(account, value) }
+            throw error
+        }
     }
 }
 
