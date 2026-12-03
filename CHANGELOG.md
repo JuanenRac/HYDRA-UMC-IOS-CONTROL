@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The README says how to get and sign an unsigned build:** the section on running the app tells an iPhone owner without an Apple Developer account where the unsigned package of the new workflow is kept and how to check and sign it; the text comes from the README source, which had moved on.
+
 - **An unsigned build of the app, for people without an Apple Developer account:** a new workflow that runs by hand only (*iOS unsigned build*) builds the Flutter app for the iPhone simulator and packs an IPA for a real iPhone with the signature switched off (`flutter build ios --release --no-codesign`), and keeps both as artifacts with their SHA-256 in the summary of the run. The IPA can be signed by its owner with their own Apple ID in AltStore or Sideloadly (a signature of 7 days, renewed from the same tool); push notifications do not work in a build signed that way. Nothing is signed, published or released by the workflow and no secret is used. Built by the CI only; not run on an iPhone.
 
 ## [0.3.8] - The SwiftUI app has the account and administration pages
