@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Every password and code field has an eye:** the second-factor code of the sign-in and the password fields of the account pages (iPhone version) can show what was typed and hide it again, with the label of the existing show and hide texts in the eight languages. A test and a new check (tools/check_password_eye.py, run by its own workflow) fail when a hidden field without an eye is added.
 - The server client and the recorded server answers now come from SDK 0.7.9, and the continuous integration fetches that tag.
 
 - **The README says how to get and sign an unsigned build:** the section on running the app tells an iPhone owner without an Apple Developer account where the unsigned package of the new workflow is kept and how to check and sign it; the text comes from the README source, which had moved on.
