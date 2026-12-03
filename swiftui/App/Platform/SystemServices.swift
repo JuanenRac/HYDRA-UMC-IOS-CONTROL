@@ -262,6 +262,15 @@ struct PhoneAuth: DeviceAuth {
     }
 }
 
+/// The unlock of the phone (biometric or the passcode) asked before a change that lowers a protection of the server.
+struct PhoneLock {
+    var isAvailable: Bool { LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) }
+
+    func authenticate(reason: String) async -> Bool {
+        (try? await LAContext().evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) ?? false
+    }
+}
+
 enum NetworkInterfaces {
     /// The IPv4 addresses of the phone by interface name.
     static func ipv4() -> [String: [String]] {

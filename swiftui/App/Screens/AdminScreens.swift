@@ -6,7 +6,7 @@ import UIKit
 import HydraCore
 
 enum AdminSheet: String, Identifiable {
-    case totp, options, audit, connections, ecosystem, assistant, diagnostics, log, ble
+    case totp, options, safety, audit, connections, ecosystem, assistant, diagnostics, log, ble
     var id: String { rawValue }
 }
 
@@ -31,6 +31,8 @@ struct AdminMenu: View {
                 .accessibilityIdentifier("more-audit")
             MenuRow(symbol: "slider.horizontal.3", title: model.tr("serverOptionsTitle")) { sheet = .options }
                 .accessibilityIdentifier("more-server-options")
+            MenuRow(symbol: "shield.lefthalf.filled", title: model.tr("safetyLimitsTitle")) { sheet = .safety }
+                .accessibilityIdentifier("more-safety-limits")
             MenuRow(symbol: "text.alignleft", title: model.tr("telemetryTabLogs")) { sheet = .log }
                 .accessibilityIdentifier("more-log")
             MenuRow(symbol: "antenna.radiowaves.left.and.right", title: model.tr("bleTitle")) { sheet = .ble }
@@ -40,6 +42,7 @@ struct AdminMenu: View {
             switch which {
             case .totp: TotpSheet()
             case .options: ServerOptionsSheet()
+            case .safety: SafetyLimitsSheet()
             case .audit: AuditSheet()
             case .connections: ConnectionsSheet()
             case .ecosystem: EcosystemSheet()
@@ -366,6 +369,257 @@ struct ServerOptionsSheet: View {
         } message: {
             Text(asking.map { model.tr($0.textKey) }.joined(separator: "\n\n"))
         }
+    }
+}
+
+// MARK: - Safety limits of the server
+
+struct SafetyLimitsSheet: View {
+    @EnvironmentObject var model: AppModel
+    @State private var current: SafetyLimitsState?
+    @State private var form: SafetyForm?
+    @State private var failure: String?
+    @State private var problem: (SafetyProblem, String)?
+    @State private var loading = true
+    @State private var saving = false
+    @State private var saved = false
+    @State private var nothingChanged = false
+    @State private var newModel = ""
+    @State private var asking: [SafetyLowering] = []
+    @State private var pending: [String: Any]?
+
+    private func load() async {
+        guard let client = model.controller.adminClient else { return }
+        loading = true
+        failure = nil
+        saved = false
+        do {
+            let read = try await client.safetyLimits()
+            current = read
+            form = SafetyLimitsAdmin.formOf(read.limits)
+        } catch {
+            failure = failureKey(error)
+        }
+        loading = false
+    }
+
+    private func failureKey(_ error: Error) -> String {
+        if (error as? ApiError)?.status == 400 { return "safetyLimitsFailureRefused" }
+        return problemOf(error, model).textKey("safetyLimits", hasForbidden: true)
+    }
+
+    private func edit(_ change: (inout SafetyForm) -> Void) {
+        guard var next = form else { return }
+        change(&next)
+        form = next
+        problem = nil
+        nothingChanged = false
+        saved = false
+    }
+
+    private func save() {
+        guard let current, let form else { return }
+        let built = SafetyLimitsAdmin.patchFor(current, form)
+        guard let patch = built.patch else {
+            problem = (built.problem ?? .number, built.field ?? "")
+            return
+        }
+        if patch.isEmpty {
+            nothingChanged = true
+            return
+        }
+        let lowering = SafetyLimitsAdmin.lowerings(SafetyLimitsAdmin.formOf(current.limits), form)
+        if SafetyConfirmation.needed(lowering) {
+            pending = patch
+            asking = lowering
+        } else {
+            send(patch)
+        }
+    }
+
+    private func send(_ patch: [String: Any]) {
+        guard let client = model.controller.adminClient else { return }
+        saving = true
+        failure = nil
+        Task {
+            do {
+                let now = try await client.saveSafetyLimits(patch)
+                current = now
+                form = SafetyLimitsAdmin.formOf(now.limits)
+                saved = true
+                model.controller.logTelemetry("safety limits changed: " + SafetyLimitsAdmin.sectionsOf(patch))
+            } catch {
+                failure = failureKey(error)
+            }
+            saving = false
+        }
+    }
+
+    private func text(_ title: String, _ keyPath: WritableKeyPath<SafetyForm, String>) -> some View {
+        TextField(title, text: Binding(get: { form?[keyPath: keyPath] ?? "" }, set: { value in edit { $0[keyPath: keyPath] = value } }))
+            .keyboardType(.decimalPad)
+            .hydraField()
+    }
+
+    private func toggle(_ title: String, _ help: String?, _ keyPath: WritableKeyPath<SafetyForm, Bool>) -> some View {
+        Toggle(isOn: Binding(get: { form?[keyPath: keyPath] ?? false }, set: { value in edit { $0[keyPath: keyPath] = value } })) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 14, weight: .semibold))
+                if let help { Text(help).font(.system(size: 12)).foregroundColor(Theme.muted) }
+            }
+        }
+    }
+
+    private func presetName(_ name: String) -> String { model.tr("safetyLimitsPreset" + name.capitalized) }
+
+    private func typeName(_ name: String) -> String {
+        switch name {
+        case "jog": return model.tr("safetyLimitsTypeJog")
+        case "home": return model.tr("safetyLimitsTypeHome")
+        case "stop_ramp": return model.tr("safetyLimitsTypeStopRamp")
+        default: return model.tr("safetyLimitsTypeJoint")
+        }
+    }
+
+    private func presetPicker(_ title: String, _ keyPath: WritableKeyPath<MotionForm, String>) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.system(size: 13, weight: .semibold))
+            Picker(title, selection: Binding(get: { form?.motion[keyPath: keyPath] ?? "slow" }, set: { value in edit { $0.motion[keyPath: keyPath] = value } })) {
+                ForEach(motionPresets, id: \.self) { Text(presetName($0)).tag($0) }
+            }
+            .pickerStyle(.segmented)
+        }
+    }
+
+    var body: some View {
+        SheetFrame(model.tr("safetyLimitsTitle")) {
+            Text(model.tr("safetyLimitsIntro")).font(.system(size: 13)).foregroundColor(Theme.muted)
+            ReadingState(loading: loading, failure: failure) { Task { await load() } }
+            if current != nil, let shown = form {
+                Panel {
+                    Text(model.tr("safetyLimitsSectionJog")).font(.system(size: 15, weight: .bold))
+                    toggle(model.tr("safetyLimitsArmRequired"), model.tr("safetyLimitsArmRequiredHelp"), \.armRequired)
+                    text(model.tr("safetyLimitsArmTtl"), \.armTtlSeconds)
+                    text(model.tr("safetyLimitsDefaultAmount"), \.defaultMaxAmount)
+                    text(model.tr("safetyLimitsDefaultAbsolute"), \.defaultMaxAbsolute)
+                    text(model.tr("safetyLimitsDefaultBed"), \.defaultBedMaxC)
+                    toggle(model.tr("safetyLimitsRequireController"), model.tr("safetyLimitsRequireControllerHelp"), \.requireControllerId)
+                    text(model.tr("safetyLimitsAuditInterval"), \.auditMotionSeconds)
+                    Text(model.tr("safetyLimitsAuditIntervalHelp")).font(.system(size: 12)).foregroundColor(Theme.muted)
+                }
+                Panel {
+                    Text(model.tr("safetyLimitsSectionModels")).font(.system(size: 15, weight: .bold))
+                    Text(model.tr("safetyLimitsModelsHelp")).font(.system(size: 12)).foregroundColor(Theme.muted)
+                    ForEach(shown.rows.indices, id: \.self) { index in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(shown.rows[index].model).font(.system(size: 14, weight: .semibold))
+                            TextField(model.tr("safetyLimitsRowAmount"), text: Binding(get: { form?.rows[index].maxAmount ?? "" }, set: { value in edit { $0.rows[index].maxAmount = value } }))
+                                .keyboardType(.decimalPad).hydraField()
+                            TextField(model.tr("safetyLimitsRowAbsolute"), text: Binding(get: { form?.rows[index].maxAbsolute ?? "" }, set: { value in edit { $0.rows[index].maxAbsolute = value } }))
+                                .keyboardType(.decimalPad).hydraField()
+                            TextField(model.tr("safetyLimitsRowBed"), text: Binding(get: { form?.rows[index].bedMaxC ?? "" }, set: { value in edit { $0.rows[index].bedMaxC = value } }))
+                                .keyboardType(.decimalPad).hydraField()
+                        }
+                    }
+                    TextField(model.tr("safetyLimitsNewModel"), text: $newModel).textInputAutocapitalization(.never).autocorrectionDisabled().hydraField()
+                    Button(model.tr("safetyLimitsAddModel")) {
+                        let key = SafetyLimitsAdmin.modelKey(newModel)
+                        if !key.isEmpty, !shown.rows.contains(where: { SafetyLimitsAdmin.modelKey($0.model) == key }) {
+                            edit { $0.rows.append(SafetyModelRow(model: key)) }
+                            newModel = ""
+                        }
+                    }
+                    .buttonStyle(PrimaryButtonStyle(secondary: true))
+                    .disabled(SafetyLimitsAdmin.modelKey(newModel).isEmpty)
+                }
+                Panel {
+                    Text(model.tr("safetyLimitsMotionTitle")).font(.system(size: 15, weight: .bold))
+                    Text(model.tr("safetyLimitsMotionHelp", ["ceiling": String(Int(motionTcpHardMmS))])).font(.system(size: 12)).foregroundColor(Theme.muted)
+                    Toggle(isOn: Binding(get: { form?.motion.enabled ?? false }, set: { value in edit { $0.motion.enabled = value } })) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(model.tr("safetyLimitsMotionEnabled")).font(.system(size: 14, weight: .semibold))
+                            Text(model.tr("safetyLimitsMotionEnabledHelp")).font(.system(size: 12)).foregroundColor(Theme.muted)
+                        }
+                    }
+                    presetPicker(model.tr("safetyLimitsMotionMaxPreset"), \.maxPreset)
+                    presetPicker(model.tr("safetyLimitsMotionDefaultPreset"), \.defaultPreset)
+                    Text(model.tr("safetyLimitsMotionTypes")).font(.system(size: 13, weight: .semibold))
+                    ForEach(motionTypes, id: \.self) { type in
+                        Toggle(typeName(type), isOn: Binding(get: { form?.motion.allowedTypes.contains(type) ?? false }, set: { on in
+                            edit { if on { _ = $0.motion.allowedTypes.insert(type) } else { _ = $0.motion.allowedTypes.remove(type) } }
+                        }))
+                    }
+                    Text(model.tr("safetyLimitsMotionTypesHelp")).font(.system(size: 12)).foregroundColor(Theme.muted)
+                    ForEach(motionPresets, id: \.self) { name in
+                        TextField(model.tr("safetyLimitsMotionTcp", ["preset": presetName(name)]), text: Binding(get: { form?.motion.tcp[name] ?? "" }, set: { value in edit { $0.motion.tcp[name] = value } }))
+                            .keyboardType(.decimalPad).hydraField()
+                    }
+                    Text(model.tr("safetyLimitsMotionEvidence")).font(.system(size: 12)).foregroundColor(Theme.muted)
+                }
+                if let problem {
+                    Text(model.tr(problem.0.textKey, ["field": problem.1])).font(.system(size: 13)).foregroundColor(Theme.alert)
+                }
+                if nothingChanged { Text(model.tr("safetyLimitsNothingChanged")).font(.system(size: 13)).foregroundColor(Theme.muted) }
+                Button(model.tr("safetyLimitsSave"), action: save)
+                    .buttonStyle(PrimaryButtonStyle())
+                    .disabled(saving)
+                Button(model.tr("safetyLimitsRestoreDefaults")) { if let current { form = SafetyLimitsAdmin.formOf(current.defaults); problem = nil; nothingChanged = false } }
+                    .buttonStyle(PrimaryButtonStyle(secondary: true))
+                    .disabled(saving)
+                if saved { Text(model.tr("safetyLimitsSaved")).font(.system(size: 13)).foregroundColor(Theme.ok) }
+            }
+        }
+        .task { await load() }
+        .sheet(isPresented: Binding(get: { !asking.isEmpty }, set: { if !$0 { asking = []; pending = nil } })) {
+            SafetyConfirmSheet(lowerings: asking) {
+                let patch = pending
+                asking = []
+                pending = nil
+                if let patch { send(patch) }
+            } cancel: {
+                asking = []
+                pending = nil
+            }
+            .environmentObject(model)
+        }
+    }
+}
+
+/// The reinforced confirmation of a change that lowers a protection: a typed word, then the unlock of the phone.
+struct SafetyConfirmSheet: View {
+    @EnvironmentObject var model: AppModel
+    let lowerings: [SafetyLowering]
+    let confirm: () -> Void
+    let cancel: () -> Void
+    @State private var typed = ""
+    @State private var lockFailed = false
+    private let lock = PhoneLock()
+
+    var body: some View {
+        let word = model.tr("safetyLimitsConfirmWord")
+        VStack(alignment: .leading, spacing: 12) {
+            Text(model.tr("safetyLimitsConfirmTitle")).font(.system(size: 18, weight: .bold))
+            Text(model.tr("safetyLimitsConfirmIntro")).font(.system(size: 13))
+            ForEach(lowerings, id: \.self) { Text("- " + model.tr($0.textKey)).font(.system(size: 13)) }
+            TextField(model.tr("safetyLimitsConfirmType", ["word": word]), text: $typed).textInputAutocapitalization(.never).autocorrectionDisabled().hydraField()
+            if lock.isAvailable { Text(model.tr("safetyLimitsConfirmLockNext")).font(.system(size: 12)).foregroundColor(Theme.muted) }
+            if lockFailed { Text(model.tr("biometricAuthFailed")).font(.system(size: 12)).foregroundColor(Theme.alert) }
+            Button(model.tr("safetyLimitsConfirmYes")) {
+                Task {
+                    let steps = SafetyConfirmation.steps(lowerings, deviceLockAvailable: lock.isAvailable)
+                    if steps.contains(.deviceLock) {
+                        if await lock.authenticate(reason: model.tr("safetyLimitsLockSubtitle")) { confirm() } else { lockFailed = true }
+                    } else {
+                        confirm()
+                    }
+                }
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            .disabled(!SafetyConfirmation.wordMatches(typed, word))
+            Button(model.tr("commonCancel"), action: cancel).buttonStyle(PrimaryButtonStyle(secondary: true))
+        }
+        .padding(16)
+        .background(Theme.background.ignoresSafeArea())
     }
 }
 
