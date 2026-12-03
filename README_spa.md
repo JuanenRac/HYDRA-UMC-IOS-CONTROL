@@ -163,6 +163,8 @@ flutter test                     # runs the unit tests on this machine
 flutter build ios --no-codesign  # a real iOS build; only on a Mac with Xcode
 ```
 
+**Un iPhone sin cuenta de Apple Developer:** el workflow manual *iOS unsigned build* (Actions > Run workflow) compila la app de Flutter para el simulador y empaqueta un IPA sin firma; los dos quedan como artefactos, con su SHA-256 en el resumen de la ejecución. Se descarga el IPA, se comprueba su suma y se firma uno mismo con su propio Apple ID en AltStore o Sideloadly (My Apps > + > el IPA): la firma dura 7 días y se renueva desde la misma herramienta, y las notificaciones push no funcionan en una compilación firmada así. Nada de esto se ha ejecutado en un iPhone real.
+
 ## 🧪 Pruebas
 
 721 pruebas automáticas se ejecutan con `flutter test`. No necesitan hardware ni nada fuera de esta máquina.

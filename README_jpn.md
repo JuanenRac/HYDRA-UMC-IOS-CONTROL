@@ -163,6 +163,8 @@ flutter test                     # runs the unit tests on this machine
 flutter build ios --no-codesign  # a real iOS build; only on a Mac with Xcode
 ```
 
+**Apple Developer アカウントなしの iPhone：** 手動ワークフロー *iOS unsigned build*（Actions > Run workflow）が、シミュレーター向けに Flutter アプリをビルドし、署名なしの IPA をまとめます。どちらもアーティファクトとして残り、実行の概要に SHA-256 が表示されます。IPA をダウンロードしてチェックサムを確認し、AltStore または Sideloadly（My Apps > + > IPA）で自分の Apple ID を使って自分で署名します。署名は 7 日間有効で、同じツールから更新でき、この方法で署名したビルドではプッシュ通知は動作しません。実機の iPhone ではまだ何も実行していません。
+
 ## 🧪 テスト
 
 `flutter test` で自動テスト 721 件を実行します。 ハードウェアも、このマシンの外にあるものも必要ありません。
