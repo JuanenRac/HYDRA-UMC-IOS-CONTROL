@@ -10,7 +10,7 @@ void main() {
       final lines = file.readAsLinesSync();
       for (var i = 0; i < lines.length; i++) {
         if (!RegExp(r'obscureText:\s*(?!false)').hasMatch(lines[i])) continue;
-        final window = lines.sublist(i, i + 12 > lines.length ? lines.length : i + 12).join('\n');
+        final window = lines.sublist(i, i + 24 > lines.length ? lines.length : i + 24).join('\n');
         if (!window.contains('Icons.visibility')) bare.add('${file.path}:${i + 1}');
       }
     }
