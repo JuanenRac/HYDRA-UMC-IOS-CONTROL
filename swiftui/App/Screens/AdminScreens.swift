@@ -211,7 +211,7 @@ struct TotpSheet: View {
     private func offPanel() -> some View {
         Panel {
             Text(tr("totpStatusOff")).font(.system(size: 14, weight: .semibold))
-            SecureField(tr("totpPasswordLabel"), text: $password).textContentType(.password).hydraField()
+            SecretField(tr("totpPasswordLabel"), text: $password).textContentType(.password).hydraField()
             Button(tr("totpStart"), action: begin).buttonStyle(PrimaryButtonStyle()).disabled(password.isEmpty || busy)
         }
     }
@@ -244,7 +244,7 @@ struct TotpSheet: View {
             if TotpRules.recoveryIsLow(current.recoveryLeft) {
                 Text(tr("totpLowWarning", ["count": String(current.recoveryLeft)])).font(.system(size: 13)).foregroundColor(Theme.amber)
             }
-            SecureField(tr("totpPasswordLabel"), text: $password).textContentType(.password).hydraField()
+            SecretField(tr("totpPasswordLabel"), text: $password).textContentType(.password).hydraField()
             TextField(tr("totpTurnOffCodeLabel"), text: $code).textInputAutocapitalization(.never).autocorrectionDisabled().hydraField()
             Button(tr("totpNewCodes"), action: newCodes).buttonStyle(PrimaryButtonStyle()).disabled(password.isEmpty || code.isEmpty || busy)
             Text(tr("totpNewCodesHint")).font(.system(size: 12)).foregroundColor(Theme.muted)
