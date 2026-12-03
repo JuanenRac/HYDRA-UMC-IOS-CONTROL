@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The SwiftUI app can read and change the safety limits of the server (administrators), from More:** the jog (arming, its duration, the largest relative and absolute jog), the hottest bed, the controller id of a reservation, how often a stream of jogs is recorded, the limits by model (add, edit or remove a row) and the motion request of version 2.0, which is off by default (switch, highest and default preset, the types allowed and the ceiling of the speed of the tool of each preset, at most 250 mm/s). Only what changed is sent to `PUT /api/admin/safety-limits`, every number is checked against the ceilings the server reports before it is sent, and the server checks them again. A change that lowers a protection asks for a reinforced confirmation: the person types a word and then unlocks the phone (Face ID, Touch ID or the passcode); the log of the session keeps a line naming the sections that changed, never the values, and the server records the change in its audit record. Eight languages and unit tests. This is the port of the Android page; the Flutter app does not have it yet. Nothing here has moved a real robot.
+
 - **Every password and code field has an eye:** the second-factor code of the sign-in and the password fields of the account pages (iPhone version) can show what was typed and hide it again, with the label of the existing show and hide texts in the eight languages. A test and a new check (tools/check_password_eye.py, run by its own workflow) fail when a hidden field without an eye is added.
 - The server client and the recorded server answers now come from SDK 0.7.9, and the continuous integration fetches that tag.
 
