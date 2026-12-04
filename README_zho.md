@@ -20,7 +20,7 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/Language-Dart-0175C2.svg" alt="Language">
   <img src="https://img.shields.io/badge/Platform-iOS-000000.svg" alt="Platform">
   <img src="https://img.shields.io/badge/Tests-721%20passing-2ea44f.svg" alt="Tests">
-  <img src="https://img.shields.io/badge/Version-0.3.8-0f6cbd.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Version-0.3.9-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-functional-0F6CBD.svg" alt="Maturity">
 </p>
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| 版本 | `0.3.8` |
+| 版本 | `0.3.9` |
 | 成熟度 | 可用 |
 | 测试 | 721 (`flutter test`) |
 | 技术栈 | Flutter 3.x / Dart |
@@ -162,6 +162,8 @@ flutter test                     # runs the unit tests on this machine
 ./build-test.sh                  # non-mutating build check (build-test.bat on Windows)
 flutter build ios --no-codesign  # a real iOS build; only on a Mac with Xcode
 ```
+
+**没有 Apple Developer 账号的 iPhone：** 手动工作流 *iOS unsigned build*（Actions > Run workflow）会为模拟器构建 Flutter 应用，并打包一个未签名的 IPA；两者都作为构件保留，其 SHA-256 显示在运行摘要中。下载 IPA，核对校验和，再用自己的 Apple ID 在 AltStore 或 Sideloadly 中自行签名（My Apps > + > 该 IPA）：签名有效期 7 天，可在同一工具中续期，以这种方式签名的版本不支持推送通知。以上内容尚未在真实 iPhone 上运行过。
 
 ## 🧪 测试
 

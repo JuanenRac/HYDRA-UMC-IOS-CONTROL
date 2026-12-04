@@ -1623,6 +1623,37 @@ class HydraGetHilBridgeSettingsResult {
 }
 
 /// An object of the server contract.
+class HydraGetMotionCapabilityResult {
+  const HydraGetMotionCapabilityResult({
+    required this.motionV2,
+    this.allowedTypes,
+    this.maxPreset,
+  });
+
+  factory HydraGetMotionCapabilityResult.fromJson(Map<String, dynamic> json) => HydraGetMotionCapabilityResult(
+        motionV2: json['motion_v2'] as bool,
+        allowedTypes: json['allowed_types'] == null ? null : (json['allowed_types'] as List).map((v0) => v0 as String).toList(),
+        maxPreset: json['max_preset'] == null ? null : json['max_preset'] as String,
+      );
+
+  final bool motionV2;
+  /// The motion types the machine takes.
+  final List<String>? allowedTypes;
+  /// The highest preset the machine allows.
+  final String? maxPreset;
+
+  Map<String, dynamic> toJson() {
+    final hydraOut = <String, dynamic>{};
+    hydraOut['motion_v2'] = motionV2;
+    final hydraField1 = allowedTypes;
+    if (hydraField1 != null) hydraOut['allowed_types'] = hydraField1;
+    final hydraField2 = maxPreset;
+    if (hydraField2 != null) hydraOut['max_preset'] = hydraField2;
+    return hydraOut;
+  }
+}
+
+/// An object of the server contract.
 class HydraGetOpsAgentProposalsResult {
   const HydraGetOpsAgentProposalsResult({
     required this.pending,
@@ -1642,6 +1673,63 @@ class HydraGetOpsAgentProposalsResult {
     hydraOut['pending'] = pending;
     final hydraField1 = decided;
     if (hydraField1 != null) hydraOut['decided'] = hydraField1;
+    return hydraOut;
+  }
+}
+
+/// An object of the server contract.
+class HydraGetRobotByIdGuardAbortResult {
+  const HydraGetRobotByIdGuardAbortResult({
+    required this.robotId,
+    required this.abort,
+  });
+
+  factory HydraGetRobotByIdGuardAbortResult.fromJson(Map<String, dynamic> json) => HydraGetRobotByIdGuardAbortResult(
+        robotId: (json['robotId'] as num).toInt(),
+        abort: json['abort'] == null ? null : HydraGetRobotByIdGuardAbortResultAbort.fromJson(_hydraMap(json['abort'])),
+      );
+
+  final int robotId;
+  /// The last refusal, or null.
+  final HydraGetRobotByIdGuardAbortResultAbort? abort;
+
+  Map<String, dynamic> toJson() {
+    final hydraOut = <String, dynamic>{};
+    hydraOut['robotId'] = robotId;
+    hydraOut['abort'] = abort?.toJson();
+    return hydraOut;
+  }
+}
+
+/// The last refusal, or null.
+class HydraGetRobotByIdGuardAbortResultAbort {
+  const HydraGetRobotByIdGuardAbortResultAbort({
+    required this.code,
+    required this.index,
+    required this.detail,
+    required this.at,
+  });
+
+  factory HydraGetRobotByIdGuardAbortResultAbort.fromJson(Map<String, dynamic> json) => HydraGetRobotByIdGuardAbortResultAbort(
+        code: json['code'] as String,
+        index: (json['index'] as num).toInt(),
+        detail: json['detail'] as String,
+        at: json['at'] as String,
+      );
+
+  final String code;
+  /// The point of the path that failed.
+  final int index;
+  final String detail;
+  /// When it happened, as a date-time.
+  final String at;
+
+  Map<String, dynamic> toJson() {
+    final hydraOut = <String, dynamic>{};
+    hydraOut['code'] = code;
+    hydraOut['index'] = index;
+    hydraOut['detail'] = detail;
+    hydraOut['at'] = at;
     return hydraOut;
   }
 }
@@ -3750,6 +3838,118 @@ class HydraPostRobotByIdJogArmResult {
     if (hydraField2 != null) hydraOut['expiresAt'] = hydraField2;
     final hydraField3 = ttlMs;
     if (hydraField3 != null) hydraOut['ttlMs'] = hydraField3;
+    return hydraOut;
+  }
+}
+
+/// An object of the server contract.
+class HydraPostRobotByIdMotionBody {
+  const HydraPostRobotByIdMotionBody({
+    required this.schemaVersion,
+    required this.motionType,
+    required this.target,
+  });
+
+  factory HydraPostRobotByIdMotionBody.fromJson(Map<String, dynamic> json) => HydraPostRobotByIdMotionBody(
+        schemaVersion: json['schema_version'] as String,
+        motionType: json['motion_type'] as String,
+        target: _hydraMap(json['target']),
+      );
+
+  /// Only 2.0; any other value refuses the whole request.
+  final String schemaVersion;
+  /// One of joint, linear, circular, jog, home and stop_ramp.
+  final String motionType;
+  final Map<String, dynamic> target;
+
+  Map<String, dynamic> toJson() {
+    final hydraOut = <String, dynamic>{};
+    hydraOut['schema_version'] = schemaVersion;
+    hydraOut['motion_type'] = motionType;
+    hydraOut['target'] = target;
+    return hydraOut;
+  }
+}
+
+/// An object of the server contract.
+class HydraPostRobotByIdMotionResult {
+  const HydraPostRobotByIdMotionResult({
+    required this.success,
+    required this.revision,
+    required this.requestId,
+    this.operationId,
+    this.operation,
+    this.lifecycle,
+    required this.effective,
+    required this.clipped,
+  });
+
+  factory HydraPostRobotByIdMotionResult.fromJson(Map<String, dynamic> json) => HydraPostRobotByIdMotionResult(
+        success: json['success'] as bool,
+        revision: json['revision'] as String,
+        requestId: json['request_id'] as String,
+        operationId: json['operation_id'] == null ? null : json['operation_id'] as String,
+        operation: json['operation'] == null ? null : _hydraMap(json['operation']),
+        lifecycle: json['lifecycle'] == null ? null : _hydraMap(json['lifecycle']),
+        effective: _hydraMap(json['effective']),
+        clipped: (json['clipped'] as List).map((v0) => HydraPostRobotByIdMotionResultClippedItem.fromJson(_hydraMap(v0))).toList(),
+      );
+
+  final bool success;
+  final String revision;
+  final String requestId;
+  final String? operationId;
+  final Map<String, dynamic>? operation;
+  final Map<String, dynamic>? lifecycle;
+  final Map<String, dynamic> effective;
+  final List<HydraPostRobotByIdMotionResultClippedItem> clipped;
+
+  Map<String, dynamic> toJson() {
+    final hydraOut = <String, dynamic>{};
+    hydraOut['success'] = success;
+    hydraOut['revision'] = revision;
+    hydraOut['request_id'] = requestId;
+    final hydraField3 = operationId;
+    if (hydraField3 != null) hydraOut['operation_id'] = hydraField3;
+    final hydraField4 = operation;
+    if (hydraField4 != null) hydraOut['operation'] = hydraField4;
+    final hydraField5 = lifecycle;
+    if (hydraField5 != null) hydraOut['lifecycle'] = hydraField5;
+    hydraOut['effective'] = effective;
+    hydraOut['clipped'] = clipped.map((v0) => v0.toJson()).toList();
+    return hydraOut;
+  }
+}
+
+/// An object of the server contract.
+class HydraPostRobotByIdMotionResultClippedItem {
+  const HydraPostRobotByIdMotionResultClippedItem({
+    required this.field,
+    required this.requested,
+    required this.applied,
+    required this.reason,
+  });
+
+  factory HydraPostRobotByIdMotionResultClippedItem.fromJson(Map<String, dynamic> json) => HydraPostRobotByIdMotionResultClippedItem(
+        field: json['field'] as String,
+        requested: json['requested'],
+        applied: json['applied'],
+        reason: json['reason'] as String,
+      );
+
+  final String field;
+  /// What the request asked for.
+  final dynamic requested;
+  /// What the server took.
+  final dynamic applied;
+  final String reason;
+
+  Map<String, dynamic> toJson() {
+    final hydraOut = <String, dynamic>{};
+    hydraOut['field'] = field;
+    hydraOut['requested'] = requested;
+    hydraOut['applied'] = applied;
+    hydraOut['reason'] = reason;
     return hydraOut;
   }
 }
@@ -7455,6 +7655,12 @@ class HydraServerClient {
     await _transport(HydraRequest('GET', fillPath('/api/models/{category}/{slug}/download', {'category': category, 'slug': slug}), const <String, String>{}, null, 'public'));
   }
 
+  /// GET /api/motion/capability (access: user)
+  Future<HydraGetMotionCapabilityResult> getMotionCapability() async {
+    final raw = await _transport(HydraRequest('GET', '/api/motion/capability', const <String, String>{}, null, 'user'));
+    return HydraGetMotionCapabilityResult.fromJson(_hydraMap(raw));
+  }
+
   /// POST /api/operator/confirmations (access: user)
   Future<HydraPostOperatorConfirmationsResult> postOperatorConfirmations({required HydraPostOperatorConfirmationsBody body}) async {
     final raw = await _transport(HydraRequest('POST', '/api/operator/confirmations', const <String, String>{}, body.toJson(), 'user'));
@@ -7545,6 +7751,12 @@ class HydraServerClient {
     return HydraPostRobotByIdCommandResult.fromJson(_hydraMap(raw));
   }
 
+  /// GET /api/robot/{id}/guard-abort (access: user)
+  Future<HydraGetRobotByIdGuardAbortResult> getRobotByIdGuardAbort({required int id}) async {
+    final raw = await _transport(HydraRequest('GET', fillPath('/api/robot/{id}/guard-abort', {'id': id}), const <String, String>{}, null, 'user'));
+    return HydraGetRobotByIdGuardAbortResult.fromJson(_hydraMap(raw));
+  }
+
   /// POST /api/robot/{id}/heartbeat (access: user)
   Future<HydraSuccess> postRobotByIdHeartbeat({required int id}) async {
     final raw = await _transport(HydraRequest('POST', fillPath('/api/robot/{id}/heartbeat', {'id': id}), const <String, String>{}, null, 'user'));
@@ -7555,6 +7767,12 @@ class HydraServerClient {
   Future<HydraPostRobotByIdJogArmResult> postRobotByIdJogArm({required int id, required HydraPostRobotByIdJogArmBody body, String? headerXControllerId}) async {
     final raw = await _transport(HydraRequest('POST', fillPath('/api/robot/{id}/jog-arm', {'id': id}), const <String, String>{}, body.toJson(), 'user', headers: queryOf({'X-Controller-Id': headerXControllerId})));
     return HydraPostRobotByIdJogArmResult.fromJson(_hydraMap(raw));
+  }
+
+  /// POST /api/robot/{id}/motion (access: user)
+  Future<HydraPostRobotByIdMotionResult> postRobotByIdMotion({required int id, required HydraPostRobotByIdMotionBody body, String? headerIfMatch, String? headerXControllerId, String? headerXCorrelationId}) async {
+    final raw = await _transport(HydraRequest('POST', fillPath('/api/robot/{id}/motion', {'id': id}), const <String, String>{}, body.toJson(), 'user', headers: queryOf({'If-Match': headerIfMatch, 'X-Controller-Id': headerXControllerId, 'X-Correlation-Id': headerXCorrelationId})));
+    return HydraPostRobotByIdMotionResult.fromJson(_hydraMap(raw));
   }
 
   /// POST /api/robot/{id}/release (access: user)
@@ -7948,6 +8166,7 @@ const List<String> hydraClientOperations = [
   'getModels',
   'postModelsSubmit',
   'getModelsByCategoryBySlugDownload',
+  'getMotionCapability',
   'postOperatorConfirmations',
   'getOperatorPresence',
   'postOperatorPresence',
@@ -7961,8 +8180,10 @@ const List<String> hydraClientOperations = [
   'getRobotById',
   'postRobotByIdClaim',
   'postRobotByIdCommand',
+  'getRobotByIdGuardAbort',
   'postRobotByIdHeartbeat',
   'postRobotByIdJogArm',
+  'postRobotByIdMotion',
   'postRobotByIdRelease',
   'getRobotsLiveness',
   'getRos2BridgeSettings',

@@ -20,7 +20,7 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/Language-Dart-0175C2.svg" alt="Language">
   <img src="https://img.shields.io/badge/Platform-iOS-000000.svg" alt="Platform">
   <img src="https://img.shields.io/badge/Tests-721%20passing-2ea44f.svg" alt="Tests">
-  <img src="https://img.shields.io/badge/Version-0.3.8-0f6cbd.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Version-0.3.9-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-functional-0F6CBD.svg" alt="Maturity">
 </p>
 
@@ -36,7 +36,7 @@ Wi-Fi 経由で [HYDRA-UMC](https://github.com/JuanenRac/HYDRA-UMC) プラット
 
 | | |
 |---|---|
-| バージョン | `0.3.8` |
+| バージョン | `0.3.9` |
 | 成熟度 | 機能する |
 | テスト | 721 (`flutter test`) |
 | 技術 | Flutter 3.x / Dart |
@@ -162,6 +162,8 @@ flutter test                     # runs the unit tests on this machine
 ./build-test.sh                  # non-mutating build check (build-test.bat on Windows)
 flutter build ios --no-codesign  # a real iOS build; only on a Mac with Xcode
 ```
+
+**Apple Developer アカウントなしの iPhone：** 手動ワークフロー *iOS unsigned build*（Actions > Run workflow）が、シミュレーター向けに Flutter アプリをビルドし、署名なしの IPA をまとめます。どちらもアーティファクトとして残り、実行の概要に SHA-256 が表示されます。IPA をダウンロードしてチェックサムを確認し、AltStore または Sideloadly（My Apps > + > IPA）で自分の Apple ID を使って自分で署名します。署名は 7 日間有効で、同じツールから更新でき、この方法で署名したビルドではプッシュ通知は動作しません。実機の iPhone ではまだ何も実行していません。
 
 ## 🧪 テスト
 

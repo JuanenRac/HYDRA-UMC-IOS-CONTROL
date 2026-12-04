@@ -53,6 +53,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isSubmitting = false;
   bool _skipMobileVpn = false;
   bool _showPassword = false;
+  bool _showCode = false;
   final _clientPrefs = ClientPrefs();
 
   StreamSubscription<ServerInfo>? _scanSub;
@@ -414,7 +415,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               TextField(
                                 key: const Key('login-code'),
                                 controller: _codeCtrl,
-                                obscureText: true,
+                                obscureText: !_showCode,
                                 autocorrect: false,
                                 enableSuggestions: false,
                                 keyboardType: TextInputType.visiblePassword,
@@ -423,6 +424,19 @@ class _LoginScreenState extends State<LoginScreen> {
                                   helperText: l10n.loginCodeHint,
                                   helperMaxLines: 3,
                                   prefixIcon: const Icon(Icons.pin_outlined),
+                                  suffixIcon: IconButton(
+                                    tooltip: _showCode
+                                        ? l10n.loginHidePassword
+                                        : l10n.loginShowPassword,
+                                    icon: Icon(
+                                      _showCode
+                                          ? Icons.visibility_off
+                                          : Icons.visibility,
+                                    ),
+                                    onPressed: () => setState(
+                                      () => _showCode = !_showCode,
+                                    ),
+                                  ),
                                   border: const OutlineInputBorder(),
                                 ),
                               ),

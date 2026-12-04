@@ -20,7 +20,7 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/Language-Dart-0175C2.svg" alt="Language">
   <img src="https://img.shields.io/badge/Platform-iOS-000000.svg" alt="Platform">
   <img src="https://img.shields.io/badge/Tests-721%20passing-2ea44f.svg" alt="Tests">
-  <img src="https://img.shields.io/badge/Version-0.3.8-0f6cbd.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Version-0.3.9-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-functional-0F6CBD.svg" alt="Maturity">
 </p>
 
@@ -36,7 +36,7 @@ Un'app Flutter (Dart) multipiattaforma che controlla un robot sulla piattaforma 
 
 | | |
 |---|---|
-| Versione | `0.3.8` |
+| Versione | `0.3.9` |
 | Maturità | Funzionale |
 | Test | 721 (`flutter test`) |
 | Tecnologia | Flutter 3.x / Dart |
@@ -162,6 +162,8 @@ flutter test                     # runs the unit tests on this machine
 ./build-test.sh                  # non-mutating build check (build-test.bat on Windows)
 flutter build ios --no-codesign  # a real iOS build; only on a Mac with Xcode
 ```
+
+**Un iPhone senza account Apple Developer:** il workflow manuale *iOS unsigned build* (Actions > Run workflow) compila l'app Flutter per il simulatore e impacchetta un IPA senza firma; entrambi restano come artefatti, con il loro SHA-256 nel riepilogo dell'esecuzione. Si scarica l'IPA, si controlla la sua somma di controllo e lo si firma da sé con il proprio Apple ID in AltStore o Sideloadly (My Apps > + > l'IPA): la firma dura 7 giorni e si rinnova dallo stesso strumento, e le notifiche push non funzionano in una build firmata così. Niente di tutto questo è stato eseguito su un iPhone reale.
 
 ## 🧪 Test
 
