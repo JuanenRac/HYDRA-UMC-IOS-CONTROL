@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **"Remember me" on the sign-in screen of the SwiftUI app, off until ticked:** only with it on is the session kept in the Keychain; without it the session lives only while the app runs. The password is never stored.
+
 - **The SwiftUI app shows the arm state of the tools, read only:** the server part of Alerts now also lists, on demand, what the safety zones service last heard of each URTC tool (`GET /api/tool-arms`): armed, disarmed, or armed or unknown with an old report, which is never shown as safe, with how long ago it was heard. Nothing is armed, disarmed or reset from the app; a server that does not report it, a service that is not connected and an account that may not read it are each told, in the eight languages. The same reading as the panel of the studio and the Android app. Tested with a pretend server only.
 
 ## [0.3.9] - Safety limits in the SwiftUI app, password eyes and an unsigned build

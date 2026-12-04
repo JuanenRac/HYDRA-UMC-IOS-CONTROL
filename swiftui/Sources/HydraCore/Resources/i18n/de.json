@@ -369,6 +369,7 @@
  "loginCodeWrong": "Dieser Code stimmt nicht. Versuche den nächsten aus der App oder nutze einen Wiederherstellungscode.",
  "loginForget": "Diesen Server vergessen",
  "loginHidePassword": "Passwort verbergen",
+ "loginRememberMe": "Angemeldet bleiben",
  "loginPasswordNotKept": "Ihr Passwort wird nie gespeichert.",
  "loginSavedServers": "Server auf diesem Telefon",
  "loginScanNetwork": "Lokales Netzwerk durchsuchen",

@@ -369,6 +369,7 @@
  "loginCodeWrong": "コードが正しくありません。アプリの次のコードを試すか、リカバリーコードを使ってください。",
  "loginForget": "このサーバーを削除",
  "loginHidePassword": "パスワードを隠す",
+ "loginRememberMe": "ログインしたままにする",
  "loginPasswordNotKept": "パスワードは保存されません。",
  "loginSavedServers": "この端末のサーバー",
  "loginScanNetwork": "ローカルネットワークを検索",

@@ -369,6 +369,7 @@
  "loginCodeWrong": "Ese código no es correcto. Prueba el siguiente de la app o usa un código de recuperación.",
  "loginForget": "Olvidar este servidor",
  "loginHidePassword": "Ocultar contraseña",
+ "loginRememberMe": "Recordarme",
  "loginPasswordNotKept": "La contraseña no se guarda nunca.",
  "loginSavedServers": "Servidores de este teléfono",
  "loginScanNetwork": "Buscar en la red local",

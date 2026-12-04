@@ -483,6 +483,7 @@ final class StrictSecrets: SecretStore {
 final class AccountSwitchTests: XCTestCase {
     private func controller(_ secrets: StrictSecrets, auth: FakeAuth = FakeAuth(), prefs: MemoryPrefs = MemoryPrefs()) -> HydraController {
         let transport = FakeTransport(healthy)
+        prefs.values[PrefKey.rememberMe] = "1"
         return HydraController(transport: transport, discoveryTransport: transport, secrets: secrets, prefs: prefs, auth: auth, appVersion: "0.0.1",
                                sockets: FakeSockets(), cache: MemoryCache())
     }

@@ -369,6 +369,7 @@
  "loginCodeWrong": "Ce code n'est pas correct. Essayez le suivant de l'application ou utilisez un code de récupération.",
  "loginForget": "Oublier ce serveur",
  "loginHidePassword": "Masquer le mot de passe",
+ "loginRememberMe": "Se souvenir de moi",
  "loginPasswordNotKept": "Votre mot de passe n'est jamais enregistré.",
  "loginSavedServers": "Serveurs de ce téléphone",
  "loginScanNetwork": "Rechercher sur le réseau local",

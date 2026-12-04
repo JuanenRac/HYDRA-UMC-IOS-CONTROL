@@ -185,6 +185,7 @@ struct Rig {
         self.cache = cache
         self.timers = timers
         self.clock = clock
+        prefs.values[PrefKey.rememberMe] = "1" // the tests of the saved session tick "Remember me"
         controller = HydraController(transport: transport, discoveryTransport: transport, secrets: secrets, prefs: prefs, auth: auth, appVersion: "0.0.1",
                                      sockets: sockets, cache: cache, schedule: { timers.add($0, $1) }, now: { clock.time }, push: push ?? NoPush())
     }
