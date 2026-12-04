@@ -315,6 +315,48 @@ struct HelpSheet: View {
     }
 }
 
+/// A newer version: off until switched on, asked only with the button, and only told (nothing is downloaded).
+struct UpdateNoticePanel: View {
+    @EnvironmentObject var model: AppModel
+    @State private var on = false
+    @State private var checking = false
+    @State private var notice: VersionNotice?
+
+    var body: some View {
+        Panel {
+            Toggle(model.tr("settingsUpdateNotice"), isOn: Binding(get: { on }, set: { value in
+                on = value
+                notice = nil
+                model.controller.updateNoticeOn = value
+            }))
+            .font(.system(size: 14, weight: .semibold))
+            .accessibilityIdentifier("about-update-switch")
+            Text(model.tr("settingsUpdateNoticeSubtitle")).font(.system(size: 12)).foregroundColor(Theme.muted)
+            if on {
+                Button(model.tr("settingsUpdateCheckNow")) {
+                    checking = true
+                    Task {
+                        notice = await Updates.check(installed: AppModel.version, transport: UrlSessionTransport())
+                        checking = false
+                    }
+                }
+                .disabled(checking)
+                .accessibilityIdentifier("about-update-check")
+                if let notice { Text(text(notice)).font(.system(size: 13)) }
+            }
+        }
+        .onAppear { on = model.controller.updateNoticeOn }
+    }
+
+    private func text(_ notice: VersionNotice) -> String {
+        switch notice {
+        case .available(let version): return model.tr("settingsUpdateAvailable", ["version": version])
+        case .upToDate: return model.tr("settingsUpdateUpToDate")
+        case .failed: return model.tr("settingsUpdateCheckFailed")
+        }
+    }
+}
+
 struct AboutSheet: View {
     @EnvironmentObject var model: AppModel
 
@@ -330,6 +372,7 @@ struct AboutSheet: View {
             Text(model.tr("aboutTagline")).font(.system(size: 13))
             Panel(tint: Theme.amber) { Text(model.tr("aboutPreview")).font(.system(size: 13)) }
             Panel(tint: Theme.alert) { Text(model.tr("stopPhysical")).font(.system(size: 13)) }
+            UpdateNoticePanel()
             Panel {
                 ShareLink(item: model.controller.diagnostic(appVersion: AppModel.version, system: "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion), \(UIDevice.current.model)")) {
                     Label(model.tr("aboutShare"), systemImage: "square.and.arrow.up").font(.system(size: 14, weight: .semibold))

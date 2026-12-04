@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The SwiftUI app can tell that a newer version exists, off by default:** a switch in About and, while it is on, a button that reads the public list of releases of this app and says whether a newer stable version exists. Nothing is downloaded or installed. The native app now declares the version of the repository instead of 0.0.1. Not tried on a real iPhone.
+
 - **"Remember me" on the sign-in screen of the SwiftUI app, off until ticked:** only with it on is the session kept in the Keychain; without it the session lives only while the app runs. The password is never stored.
 
 - **The SwiftUI app shows the arm state of the tools, read only:** the server part of Alerts now also lists, on demand, what the safety zones service last heard of each URTC tool (`GET /api/tool-arms`): armed, disarmed, or armed or unknown with an old report, which is never shown as safe, with how long ago it was heard. Nothing is armed, disarmed or reset from the app; a server that does not report it, a service that is not connected and an account that may not read it are each told, in the eight languages. The same reading as the panel of the studio and the Android app. Tested with a pretend server only.
