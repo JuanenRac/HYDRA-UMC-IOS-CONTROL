@@ -23,6 +23,30 @@ final class ControllerTests: XCTestCase {
         XCTAssertFalse((Array(rig.prefs.values.values) + Array(rig.secrets.values.values)).contains { $0.contains("sample-pass") })
     }
 
+    func testWithoutRememberMeNothingOfTheSessionReachesTheSecureStore() async {
+        let rig = Rig()
+        await rig.controller.start()
+        rig.controller.rememberMe = false
+        await rig.controller.login(host: "192.168.1.50", port: "3000", username: "operator", password: "sample-pass", code: "")
+        XCTAssertEqual(rig.controller.screen, .main)
+        XCTAssertTrue(rig.secrets.values.isEmpty)
+        XCTAssertEqual(rig.prefs.values[PrefKey.rememberMe], "0")
+        rig.controller.logout()
+        XCTAssertTrue(rig.secrets.values.isEmpty)
+    }
+
+    func testASessionNotRememberedStaysInMemoryThroughARenewal() {
+        let secrets = MemorySecrets()
+        let store = SessionStore(secrets: secrets, prefs: MemoryPrefs(), scope: "s")
+        store.save(token: "a", username: "u", refreshToken: "r", replaceRefreshToken: true, persist: false)
+        store.save(token: "b", username: "u", refreshToken: nil, replaceRefreshToken: false)
+        XCTAssertEqual(store.token, "b")
+        XCTAssertEqual(store.refreshToken, "r")
+        XCTAssertTrue(secrets.values.isEmpty)
+        store.save(token: "c", username: "u", refreshToken: nil, replaceRefreshToken: true, persist: true)
+        XCTAssertEqual(secrets.stored("hydra_token"), ["c"])
+    }
+
     func testEverythingGoesOverTlsByDefault() async {
         let rig = Rig({ request in
             if request.url.hasPrefix("https://") { throw TransportError.tls }

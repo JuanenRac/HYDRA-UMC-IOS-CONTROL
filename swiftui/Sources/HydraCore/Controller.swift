@@ -35,6 +35,7 @@ public enum PrefKey {
     public static let tls = "hydra_tls"
     public static let pairing = "hydra_pairing"
     public static let biometric = "hydra_biometric"
+    public static let rememberMe = "hydra_remember_me"
     public static let language = "hydra_language"
     public static let controllerId = "hydra_controller_id"
     public static let firstRunDone = "hydra_first_run_done"
@@ -118,6 +119,8 @@ public final class HydraController {
     /// The address a confirmed pairing leaves for the sign-in form.
     public private(set) var pairedAddress: ServerAddress? { didSet { changed() } }
     public private(set) var biometricEnabled = false { didSet { changed() } }
+    /// "Remember me" of the sign-in screen, off until the person ticks it: only then is the session kept in the Keychain.
+    public var rememberMe = false { didSet { prefs.set(rememberMe, PrefKey.rememberMe); changed() } }
     public private(set) var chosenLanguage: String? { didSet { changed() } }
 
     private(set) var client: HydraClient?
@@ -154,6 +157,7 @@ public final class HydraController {
         socket.onAuthRejected = { [weak self] in self?.socketRefused() }
         // read at once: a message received before start() must not write over them
         notices = Notices.decode(prefs.string(PrefKey.notices) ?? "[]")
+        rememberMe = prefs.bool(PrefKey.rememberMe)
     }
 
     func changed() { onChange?() }
@@ -224,6 +228,7 @@ public final class HydraController {
         tlsSettings = prefs.codable(TlsSettings.self, PrefKey.tls) ?? TlsSettings()
         pairingEnabled = prefs.bool(PrefKey.pairing)
         biometricEnabled = prefs.bool(PrefKey.biometric)
+        rememberMe = prefs.bool(PrefKey.rememberMe)
         chosenLanguage = prefs.string(PrefKey.language)
         savedServers = prefs.codable([SavedServer].self, PrefKey.savedServers) ?? []
         pushEnabled = prefs.bool(PrefKey.push)
@@ -525,7 +530,7 @@ public final class HydraController {
             guard mine == generation else { return }
             made.authToken = grant.token
             bind(made)
-            sessions(address).save(token: grant.token, username: user, refreshToken: grant.refreshToken, replaceRefreshToken: true)
+            sessions(address).save(token: grant.token, username: user, refreshToken: grant.refreshToken, replaceRefreshToken: true, persist: rememberMe)
             logTelemetry("sign-in accepted")
             budget.reset()
             let known = savedServers.first { $0.address.key == address.key }

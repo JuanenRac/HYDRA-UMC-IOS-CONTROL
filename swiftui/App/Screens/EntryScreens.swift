@@ -218,6 +218,8 @@ struct LoginView: View {
                 Button { showPassword.toggle() } label: { Image(systemName: showPassword ? "eye.slash" : "eye") }
                     .accessibilityLabel(model.tr(showPassword ? "loginHidePassword" : "loginShowPassword"))
             }
+            Toggle(model.tr("loginRememberMe"), isOn: Binding(get: { model.controller.rememberMe }, set: { model.controller.rememberMe = $0 }))
+                .font(.system(size: 14)).accessibilityIdentifier("login-remember")
             secondFactor
             if let message = model.controller.message {
                 Text(model.text(message)).font(.system(size: 13)).foregroundColor(Theme.alert).accessibilityIdentifier("login-error")

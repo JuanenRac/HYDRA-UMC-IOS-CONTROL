@@ -54,6 +54,8 @@ public final class SessionStore {
     private let secrets: SecretStore
     private let prefs: PrefsStore
     private var memory: (token: String, username: String, refresh: String?)?
+    /// The person did not ask to be remembered: nothing of this session goes to the secure store.
+    private var sessionOnly = false
 
     public init(secrets: SecretStore, prefs: PrefsStore, scope: String) {
         self.secrets = secrets
@@ -71,8 +73,19 @@ public final class SessionStore {
         prefs.set(true, Key.installed)
     }
 
-    public func save(token: String, username: String, refreshToken: String?, replaceRefreshToken: Bool) {
+    /// `persist` is the choice made at sign-in; a renewal passes nothing and keeps it.
+    public func save(token: String, username: String, refreshToken: String?, replaceRefreshToken: Bool, persist: Bool? = nil) {
         let keptRefresh = replaceRefreshToken ? refreshToken : (refreshToken ?? self.refreshToken)
+        if let persist { sessionOnly = !persist }
+        if sessionOnly {
+            // what an earlier sign-in left in the secure store goes away too
+            try? secrets.delete(tokenKey)
+            try? secrets.delete(usernameKey)
+            try? secrets.delete(refreshKey)
+            prefs.set(false, loggedOutKey)
+            memory = (token, username, keptRefresh)
+            return
+        }
         do {
             try secrets.write(tokenKey, token)
             try secrets.write(usernameKey, username)
@@ -104,6 +117,7 @@ public final class SessionStore {
 
     public func clear() {
         memory = nil
+        sessionOnly = false
         prefs.set(true, loggedOutKey)
         try? secrets.delete(tokenKey)
         try? secrets.delete(usernameKey)

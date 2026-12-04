@@ -369,6 +369,7 @@
  "loginCodeWrong": "验证码不正确。请试用应用中的下一个验证码,或使用恢复码。",
  "loginForget": "忘记此服务器",
  "loginHidePassword": "隐藏密码",
+ "loginRememberMe": "记住我",
  "loginPasswordNotKept": "密码不会被保存。",
  "loginSavedServers": "本机上的服务器",
  "loginScanNetwork": "搜索本地网络",
