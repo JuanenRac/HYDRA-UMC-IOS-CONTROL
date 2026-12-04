@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+- **The SwiftUI app shows the arm state of the tools, read only:** the server part of Alerts now also lists, on demand, what the safety zones service last heard of each URTC tool (`GET /api/tool-arms`): armed, disarmed, or armed or unknown with an old report, which is never shown as safe, with how long ago it was heard. Nothing is armed, disarmed or reset from the app; a server that does not report it, a service that is not connected and an account that may not read it are each told, in the eight languages. The same reading as the panel of the studio and the Android app. Tested with a pretend server only.
+
 ## [0.3.9] - Safety limits in the SwiftUI app, password eyes and an unsigned build
 
 - **The SwiftUI app can read and change the safety limits of the server (administrators), from More:** the jog (arming, its duration, the largest relative and absolute jog), the hottest bed, the controller id of a reservation, how often a stream of jogs is recorded, the limits by model (add, edit or remove a row) and the motion request of version 2.0, which is off by default (switch, highest and default preset, the types allowed and the ceiling of the speed of the tool of each preset, at most 250 mm/s). Only what changed is sent to `PUT /api/admin/safety-limits`, every number is checked against the ceilings the server reports before it is sent, and the server checks them again. A change that lowers a protection asks for a reinforced confirmation: the person types a word and then unlocks the phone (Face ID, Touch ID or the passcode); the log of the session keeps a line naming the sections that changed, never the values, and the server records the change in its audit record. Eight languages and unit tests. This is the port of the Android page; the Flutter app does not have it yet. Nothing here has moved a real robot.

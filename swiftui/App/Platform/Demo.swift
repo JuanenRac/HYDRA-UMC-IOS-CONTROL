@@ -45,6 +45,7 @@ final class DemoTransport: HttpTransport, @unchecked Sendable {
             json = #"{"success":true,"stoppedCount":2,"failedCount":0,"persisted":true,"robots":[{"robotId":1,"name":"Robot A1","stopped":true},{"robotId":2,"name":"Robot A2","stopped":true}]}"#
         case "/api/faults": json = #"{"active":[{"source":"safety","robotId":2,"code":"HEARTBEAT_LOST","severity":"warning","text":"Operator heartbeat lost","since":1000000000000}],"recent":[{"source":"motion","code":"TX_ERROR","severity":"error","text":"A frame was not sent","state":"cleared","at":999999000000}]}"#
         case "/api/ecosystem/node-health": json = request.url.hasSuffix("slot=0") ? #"{"slot":0,"online":true,"heard":true,"ageMs":2000,"flagNames":[],"txErrors":0,"rxErrors":0,"stalls":0,"uptimeS":3600}"# : #"{"slot":1,"online":false}"#
+        case "/api/tool-arms": json = #"{"schema_version":"tool-arms/1","ttlSeconds":30,"armedCount":1,"staleCount":1,"arms":[{"robot":"1","toolId":1,"armed":true,"seq":9,"ageSeconds":2,"stale":false},{"robot":"2","toolId":1,"armed":false,"seq":4,"ageSeconds":95,"stale":true}]}"#
         case "/api/login": json = #"{"success":true,"token":"demo","refreshToken":"demo"}"#
         default: json = "{}"
         }

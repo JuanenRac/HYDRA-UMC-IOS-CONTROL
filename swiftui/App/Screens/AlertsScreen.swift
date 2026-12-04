@@ -158,6 +158,34 @@ private struct ServerRecordView: View {
         ForEach(answered.filter(\.heard), id: \.slot) { board($0) }
         let silent = answered.filter { !$0.heard }.map { String($0.slot) }
         if !silent.isEmpty { note("recordBoardsSilent", ["slots": silent.joined(separator: ", ")]) }
+        Text(model.tr("recordToolsTitle")).font(.system(size: 16, weight: .bold))
+        if let value = reading.toolArmsProblem { note(problem(value, off: "recordToolsOff", unavailable: "recordToolsUnavailable")) }
+        if let arms = reading.toolArms {
+            if arms.lines.isEmpty {
+                note("recordToolsNone")
+            } else {
+                Text(model.tr("recordToolsSummary", ["armed": String(arms.armedCount), "stale": String(arms.staleCount), "ttl": String(arms.ttlS)]))
+                    .font(.system(size: 14, weight: .bold))
+                ForEach(Array(arms.lines.enumerated()), id: \.offset) { _, line in toolArm(line) }
+                note("recordToolsStaleNote")
+            }
+        }
+    }
+
+    private func toolArm(_ line: ToolArmLine) -> some View {
+        let key: String
+        let tint: Color
+        switch line.state {
+        case .armed: key = "recordToolArmed"; tint = Theme.ok
+        case .disarmed: key = "recordToolDisarmed"; tint = Theme.muted
+        case .armedOld: key = "recordToolArmedOld"; tint = Theme.amber
+        case .unknown: key = "recordToolUnknown"; tint = Theme.amber
+        }
+        return Panel(tint: line.state == .armedOld || line.state == .unknown ? tint : nil) {
+            Text(model.tr("recordToolRobotLine", ["robot": line.robot, "tool": String(line.toolId)])).font(.system(size: 14, weight: .semibold))
+            Text(model.tr(key)).font(.system(size: 13)).foregroundColor(tint)
+            note("recordBoardHeard", ["seconds": String(line.ageS)])
+        }
     }
 
     private func row(_ fault: ServerFault, active: Bool) -> some View {

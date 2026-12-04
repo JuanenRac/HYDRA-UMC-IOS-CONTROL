@@ -42,6 +42,8 @@ private func jpeg(_ byte: UInt8) -> Data { Data([0xFF, 0xD8, byte, 0xFF, 0xD9]) 
         return reply(200, #"{"active":[{"source":"safety","robotId":2,"code":"A","severity":"odd","since":2000}],"recent":[{"source":"motion","code":"B","severity":"info","state":"cleared","at":1000},{"code":"no source"}]}"#)
     case "/api/ecosystem/node-health":
         return request.url.hasSuffix("slot=0") ? reply(200, #"{"slot":0,"online":true,"heard":true,"ageMs":3000,"flagNames":["low"],"txErrors":1}"#) : reply(200, #"{"slot":1,"online":false}"#)
+    case "/api/tool-arms":
+        return reply(200, #"{"schema_version":"tool-arms/1","ttlSeconds":30,"armedCount":1,"staleCount":2,"arms":[{"robot":"2","toolId":1,"armed":false,"seq":4,"ageSeconds":90.5,"stale":true},{"robot":"1","toolId":2,"armed":true,"by":"controller","seq":9,"ageSeconds":1.2,"stale":false},{"robot":"1","toolId":1,"armed":true,"seq":3,"ageSeconds":75,"stale":true}]}"#)
     case "/api/push/devices": return reply(200)
     default: return try await healthy(request)
     }
@@ -213,8 +215,49 @@ final class Phase4Tests: XCTestCase {
         XCTAssertEqual(reading?.faults?.recent.map(\.code), ["B"])
         XCTAssertEqual(reading?.boards.map(\.online), [true, false])
         XCTAssertEqual(rig.transport.paths().filter { $0 == "/api/ecosystem/node-health" }.count, 2)
+        XCTAssertEqual(reading?.toolArms?.lines.map(\.robot), ["1", "1", "2"], "sorted by robot and tool")
+        XCTAssertEqual(reading?.toolArms?.lines.map(\.state), [.armedOld, .armed, .unknown])
+        XCTAssertEqual(reading?.toolArms?.armedCount, 1)
+        XCTAssertEqual(reading?.toolArms?.staleCount, 2)
+        XCTAssertEqual(reading?.toolArms?.ttlS, 30)
+        XCTAssertNil(reading?.toolArmsProblem)
+        XCTAssertEqual(rig.transport.paths().filter { $0 == "/api/tool-arms" }.count, 1)
+        XCTAssertTrue(rig.transport.requests.filter { $0.url.contains("/api/tool-arms") }.allSatisfy { $0.method == "GET" }, "read only")
         rig.controller.logout()
         XCTAssertNil(rig.controller.serverReading)
+    }
+
+    func testTheToolArmsAreToldApartWhenTheyCannotBeRead() async {
+        let cases: [(Int, ReadingProblem)] = [(404, .off), (403, .forbidden), (503, .unavailable)]
+        for (status, expected) in cases {
+            let rig = Rig({ request in
+                if URL(string: request.url)?.path == "/api/tool-arms" { return reply(status) }
+                return try await healthy(request)
+            })
+            await rig.signIn()
+            await rig.controller.readServerRecord()
+            XCTAssertEqual(rig.controller.serverReading?.toolArmsProblem, expected)
+            XCTAssertNil(rig.controller.serverReading?.toolArms)
+            XCTAssertEqual(rig.controller.screen, .main)
+        }
+    }
+
+    func testAnOldToolReportIsNeverReadAsSafeAndTheListIsBounded() {
+        XCTAssertEqual(ToolArmsReading.state(armed: true, stale: false), .armed)
+        XCTAssertEqual(ToolArmsReading.state(armed: false, stale: false), .disarmed)
+        XCTAssertEqual(ToolArmsReading.state(armed: true, stale: true), .armedOld, "armed and old is a warning")
+        XCTAssertEqual(ToolArmsReading.state(armed: false, stale: true), .unknown, "disarmed and old is unknown, not disarmed")
+        let robot = String(repeating: "r", count: 200)
+        let many = (1...100).map { id in "{\"robot\":\"\(robot)\",\"toolId\":\(id),\"armed\":false,\"seq\":1,\"ageSeconds\":-5,\"stale\":false}" }
+        let json = "{\"schema_version\":\"tool-arms/1\",\"ttlSeconds\":1e12,\"armedCount\":-3,\"staleCount\":99999999999,\"arms\":[\(many.joined(separator: ","))]}"
+        let reading = ToolArmsReading.parse(HydraClient.object(Data(json.utf8)) ?? [:])
+        XCTAssertEqual(reading?.lines.count, ToolArmsReading.listLimit)
+        XCTAssertEqual(reading?.lines.first?.robot.count, 64)
+        XCTAssertEqual(reading?.lines.first?.ageS, 0)
+        XCTAssertEqual(reading?.armedCount, 0)
+        XCTAssertEqual(reading?.staleCount, Int(Int32.max))
+        XCTAssertEqual(reading?.ttlS, 86_400)
+        XCTAssertNil(ToolArmsReading.parse([:]), "an answer that is not the report is refused")
     }
 
     func testAServerWithoutTheRecordSaysWhy() async {
