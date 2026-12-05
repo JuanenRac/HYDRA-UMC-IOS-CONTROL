@@ -122,6 +122,11 @@ public final class HydraController {
     /// "Remember me" of the sign-in screen, off until the person ticks it: only then is the session kept in the Keychain.
     public var rememberMe = false { didSet { prefs.set(rememberMe, PrefKey.rememberMe); changed() } }
     public private(set) var chosenLanguage: String? { didSet { changed() } }
+    /// The notification of this phone when a job finishes (JobNotices.swift), off until turned on.
+    let localNotifier: LocalNotifier
+    public internal(set) var jobNotificationsEnabled = false { didSet { changed() } }
+    public internal(set) var jobNotificationsRefused = false { didSet { changed() } }
+    var jobNoticeRation = JobNoticeRation()
 
     private(set) var client: HydraClient?
     private let socket: LiveSocket
@@ -140,8 +145,10 @@ public final class HydraController {
     private(set) var paused = false
 
     public init(transport: HttpTransport, discoveryTransport: HttpTransport, secrets: SecretStore, prefs: PrefsStore, auth: DeviceAuth, appVersion: String,
-                sockets: LiveSocketTransport, cache: CacheStore, schedule: @escaping Scheduler = standardScheduler, now: @escaping () -> Date = Date.init, push: PushPlatform = NoPush()) {
+                sockets: LiveSocketTransport, cache: CacheStore, schedule: @escaping Scheduler = standardScheduler, now: @escaping () -> Date = Date.init, push: PushPlatform = NoPush(),
+                localNotifier: LocalNotifier = NoLocalNotifier()) {
         self.push = push
+        self.localNotifier = localNotifier
         self.socket = LiveSocket(transport: sockets, schedule: schedule)
         self.cache = StateCache(store: cache)
         self.schedule = schedule
@@ -232,6 +239,7 @@ public final class HydraController {
         chosenLanguage = prefs.string(PrefKey.language)
         savedServers = prefs.codable([SavedServer].self, PrefKey.savedServers) ?? []
         pushEnabled = prefs.bool(PrefKey.push)
+        jobNotificationsEnabled = prefs.bool(PrefKey.jobNotifications)
         server = prefs.codable(SavedServer.self, PrefKey.server)
         guard let server, let token = sessions(server.address).token else {
             screen = prefs.bool(PrefKey.firstRunDone) || server != nil ? .login : .welcome

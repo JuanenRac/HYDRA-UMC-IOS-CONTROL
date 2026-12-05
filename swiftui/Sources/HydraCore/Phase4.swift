@@ -74,7 +74,10 @@ public extension HydraController {
     /// A job that ran to its end: the robot stopped playing and says it finished (a STOP does not set that).
     internal func noticeFinishedJobs(before: [RobotInfo], after: [RobotInfo]) {
         for robot in after where robot.isFinished && !robot.isPlaying {
-            if before.first(where: { $0.id == robot.id })?.isPlaying == true { addNotice(.jobDone, robot.name) }
+            if before.first(where: { $0.id == robot.id })?.isPlaying == true {
+                addNotice(.jobDone, robot.name)
+                tellFinishedJob(robot.name)
+            }
         }
     }
 

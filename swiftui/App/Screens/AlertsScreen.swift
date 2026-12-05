@@ -239,6 +239,14 @@ struct NotificationSettings: View {
             .disabled(!controller.pushAvailable)
             .accessibilityIdentifier("switch-push")
             if let status { Text(model.tr(status.key)).font(.system(size: 12)).foregroundColor(status.tint) }
+            Toggle(isOn: Binding(get: { controller.jobNotificationsEnabled }, set: { on in Task { await controller.setJobNotifications(on) } })) {
+                VStack(alignment: .leading) {
+                    Text(model.tr("jobNoticeTitle")).font(.system(size: 14, weight: .semibold))
+                    Text(model.tr("jobNoticeSubtitle")).font(.system(size: 12)).foregroundColor(Theme.muted)
+                }
+            }
+            .accessibilityIdentifier("switch-job-notifications")
+            if controller.jobNotificationsRefused { Text(model.tr("pushDenied")).font(.system(size: 12)).foregroundColor(Theme.alert) }
         }
     }
 }

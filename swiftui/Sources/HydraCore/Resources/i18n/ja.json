@@ -337,6 +337,8 @@
  "homeStopTitle": "STOP は引き続き有効です",
  "homeUpdated": "{time} に更新",
  "homeWaiting": "データを待っています",
+ "jobNoticeSubtitle": "ロボットがジョブを終えると、この端末が通知します。アプリの実行中のみです。",
+ "jobNoticeTitle": "ジョブ完了を通知",
  "jogArm": "ジョグをアーム",
  "jogArmHint": "管理者は、ロボットを動かす前にジョグのアームを必須にしています。アームは自動で終了し、STOP またはロボットの解放でも終了します。",
  "jogArmed": "ジョグ アーム中：残り {seconds} 秒",
