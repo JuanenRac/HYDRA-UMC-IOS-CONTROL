@@ -2950,6 +2950,98 @@ class HydraPostAdminSelfUpdateRollbackBody {
 }
 
 /// An object of the server contract.
+class HydraPostAssistantToolTurnBody {
+  const HydraPostAssistantToolTurnBody({
+    required this.text,
+    this.locale,
+  });
+
+  factory HydraPostAssistantToolTurnBody.fromJson(Map<String, dynamic> json) => HydraPostAssistantToolTurnBody(
+        text: json['text'] as String,
+        locale: json['locale'] == null ? null : json['locale'] as String,
+      );
+
+  final String text;
+  final String? locale;
+
+  Map<String, dynamic> toJson() {
+    final hydraOut = <String, dynamic>{};
+    hydraOut['text'] = text;
+    final hydraField1 = locale;
+    if (hydraField1 != null) hydraOut['locale'] = hydraField1;
+    return hydraOut;
+  }
+}
+
+/// An object of the server contract.
+class HydraPostAssistantToolTurnResult {
+  const HydraPostAssistantToolTurnResult({
+    required this.answer,
+    required this.calls,
+    required this.rounds,
+    required this.stopped,
+  });
+
+  factory HydraPostAssistantToolTurnResult.fromJson(Map<String, dynamic> json) => HydraPostAssistantToolTurnResult(
+        answer: json['answer'] == null ? null : json['answer'] as String,
+        calls: (json['calls'] as List).map((v0) => HydraPostAssistantToolTurnResultCallsItem.fromJson(_hydraMap(v0))).toList(),
+        rounds: (json['rounds'] as num).toInt(),
+        stopped: json['stopped'] as String,
+      );
+
+  final String? answer;
+  final List<HydraPostAssistantToolTurnResultCallsItem> calls;
+  final int rounds;
+  final String stopped;
+
+  Map<String, dynamic> toJson() {
+    final hydraOut = <String, dynamic>{};
+    hydraOut['answer'] = answer;
+    hydraOut['calls'] = calls.map((v0) => v0.toJson()).toList();
+    hydraOut['rounds'] = rounds;
+    hydraOut['stopped'] = stopped;
+    return hydraOut;
+  }
+}
+
+/// An object of the server contract.
+class HydraPostAssistantToolTurnResultCallsItem {
+  const HydraPostAssistantToolTurnResultCallsItem({
+    required this.tool,
+    required this.status,
+    required this.reason,
+    this.arguments,
+    this.result,
+  });
+
+  factory HydraPostAssistantToolTurnResultCallsItem.fromJson(Map<String, dynamic> json) => HydraPostAssistantToolTurnResultCallsItem(
+        tool: json['tool'] == null ? null : json['tool'] as String,
+        status: json['status'] as String,
+        reason: json['reason'] as String,
+        arguments: json['arguments'] == null ? null : _hydraMap(json['arguments']),
+        result: json['result'],
+      );
+
+  final String? tool;
+  final String status;
+  final String reason;
+  final Map<String, dynamic>? arguments;
+  final dynamic result;
+
+  Map<String, dynamic> toJson() {
+    final hydraOut = <String, dynamic>{};
+    hydraOut['tool'] = tool;
+    hydraOut['status'] = status;
+    hydraOut['reason'] = reason;
+    final hydraField3 = arguments;
+    if (hydraField3 != null) hydraOut['arguments'] = hydraField3;
+    final hydraField4 = result;
+    if (hydraField4 != null) hydraOut['result'] = hydraField4;
+    return hydraOut;
+  }
+}
+
+/// An object of the server contract.
 class HydraPostCameraByIdPtzBody {
   const HydraPostCameraByIdPtzBody({
     required this.host,
@@ -7366,6 +7458,12 @@ class HydraServerClient {
     await _transport(HydraRequest('GET', '/api/anomaly/verdicts', queryOf({'verdict': verdict, 'verify': verify}), null, 'user'));
   }
 
+  /// POST /api/assistant/tool-turn (access: user)
+  Future<HydraPostAssistantToolTurnResult> postAssistantToolTurn({required HydraPostAssistantToolTurnBody body}) async {
+    final raw = await _transport(HydraRequest('POST', '/api/assistant/tool-turn', const <String, String>{}, body.toJson(), 'user'));
+    return HydraPostAssistantToolTurnResult.fromJson(_hydraMap(raw));
+  }
+
   /// GET /api/audit (access: admin)
   Future<HydraAuditReport> getAudit({String? afterSeq, String? format, String? limit, String? robotId, String? type, String? verify}) async {
     final raw = await _transport(HydraRequest('GET', '/api/audit', queryOf({'afterSeq': afterSeq, 'format': format, 'limit': limit, 'robotId': robotId, 'type': type, 'verify': verify}), null, 'admin'));
@@ -8117,6 +8215,7 @@ const List<String> hydraClientOperations = [
   'postAdminUpdatesManifestCheck',
   'getAdminWatchReleaseNotice',
   'getAnomalyVerdicts',
+  'postAssistantToolTurn',
   'getAudit',
   'getBridges',
   'postBridgesByNameCmdByVerb',

@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- The server client and the recorded server answers now include the declared tool turn of a language model (a route that is off by default on the server); until the next SDK release the continuous integration fetches that SDK commit.
 - **The SwiftUI app can notify a finished job, off by default:** a switch next to the push one raises a notification of the phone itself when a robot finishes a job, the same robot not twice in 30 seconds and at most three a minute. It only informs, it needs the permission of the system, and the phone sees a job end only while the app is running. In the eight languages. Not tried on a real iPhone.
 
 - **The SwiftUI app can tell that a newer version exists, off by default:** a switch in About and, while it is on, a button that reads the public list of releases of this app and says whether a newer stable version exists. Nothing is downloaded or installed. The native app now declares the version of the repository instead of 0.0.1. Not tried on a real iPhone.
