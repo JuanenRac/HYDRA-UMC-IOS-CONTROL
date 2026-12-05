@@ -46,13 +46,13 @@ final class AppModel: ObservableObject {
             let transport = UrlSessionTransport()
             real = transport
             streams = PhoneCameraStreams(trust: transport.trust)
-            made = HydraController(transport: transport, discoveryTransport: UrlSessionTransport(acceptAnyCertificate: true), secrets: KeychainSecrets(), prefs: DefaultsPrefs(), auth: PhoneAuth(), appVersion: AppModel.version, sockets: PhoneSockets(trust: transport.trust), cache: FileCacheStore(), push: FirebasePush.shared)
+            made = HydraController(transport: transport, discoveryTransport: UrlSessionTransport(acceptAnyCertificate: true), secrets: KeychainSecrets(), prefs: DefaultsPrefs(), auth: PhoneAuth(), appVersion: AppModel.version, sockets: PhoneSockets(trust: transport.trust), cache: FileCacheStore(), push: FirebasePush.shared, localNotifier: PhoneNotifier.shared)
         }
         #else
         let transport = UrlSessionTransport()
         real = transport
         streams = PhoneCameraStreams(trust: transport.trust)
-        made = HydraController(transport: transport, discoveryTransport: UrlSessionTransport(acceptAnyCertificate: true), secrets: KeychainSecrets(), prefs: DefaultsPrefs(), auth: PhoneAuth(), appVersion: AppModel.version, sockets: PhoneSockets(trust: transport.trust), cache: FileCacheStore(), push: FirebasePush.shared)
+        made = HydraController(transport: transport, discoveryTransport: UrlSessionTransport(acceptAnyCertificate: true), secrets: KeychainSecrets(), prefs: DefaultsPrefs(), auth: PhoneAuth(), appVersion: AppModel.version, sockets: PhoneSockets(trust: transport.trust), cache: FileCacheStore(), push: FirebasePush.shared, localNotifier: PhoneNotifier.shared)
         #endif
         cameraStreams = streams
         controller = made

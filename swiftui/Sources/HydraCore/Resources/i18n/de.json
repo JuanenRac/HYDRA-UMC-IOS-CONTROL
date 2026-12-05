@@ -337,6 +337,8 @@
  "homeStopTitle": "Der STOP bleibt aktiv",
  "homeUpdated": "Aktualisiert um {time}",
  "homeWaiting": "Warte auf Daten",
+ "jobNoticeSubtitle": "Eine Mitteilung dieses Telefons, wenn ein Roboter einen Auftrag beendet. Nur während die App läuft.",
+ "jobNoticeTitle": "Fertige Aufträge melden",
  "jogArm": "Jog scharfschalten",
  "jogArmHint": "Der Administrator verlangt, dass der Jog scharfgeschaltet wird, bevor er den Roboter bewegt. Die Schaltung endet von selbst, mit STOPP oder wenn du den Roboter freigibst.",
  "jogArmed": "Jog scharf: noch {seconds} s",

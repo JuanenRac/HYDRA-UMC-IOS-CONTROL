@@ -337,6 +337,8 @@
  "homeStopTitle": "Lo STOP resta attivo",
  "homeUpdated": "Aggiornato alle {time}",
  "homeWaiting": "In attesa di dati",
+ "jobNoticeSubtitle": "Una notifica di questo telefono quando un robot termina un lavoro. Solo mentre l’app è in esecuzione.",
+ "jobNoticeTitle": "Avvisa dei lavori terminati",
  "jogArm": "Arma jog",
  "jogArmHint": "L'amministratore richiede di armare il jog prima che muova il robot. L'armamento termina da solo, con STOP o quando rilasci il robot.",
  "jogArmed": "Jog armato: restano {seconds} s",

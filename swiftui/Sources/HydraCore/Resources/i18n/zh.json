@@ -337,6 +337,8 @@
  "homeStopTitle": "STOP 仍然有效",
  "homeUpdated": "更新于 {time}",
  "homeWaiting": "等待数据",
+ "jobNoticeSubtitle": "当机器人完成作业时，本手机发出通知。仅在应用运行期间有效。",
+ "jobNoticeTitle": "作业完成时通知",
  "jogArm": "启用点动",
  "jogArmHint": "管理员要求在点动移动机器人之前先解锁。解锁会自动结束，也会在按下 STOP 或释放机器人时结束。",
  "jogArmed": "点动已解锁：剩余 {seconds} 秒",

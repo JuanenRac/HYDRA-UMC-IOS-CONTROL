@@ -44,6 +44,24 @@ final class FirebasePush: PushPlatform {
     }
 }
 
+/// The notification this phone raises on its own (a finished job). No category and no action.
+@MainActor
+final class PhoneNotifier: LocalNotifier {
+    static let shared = PhoneNotifier()
+
+    func allow() async -> Bool {
+        (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+    }
+
+    func post(id: String, title: String, body: String) {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+    }
+}
+
 /// Where a message goes. What arrives before the app is ready waits here.
 @MainActor
 enum PushInbox {
@@ -78,7 +96,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         let title = notification.request.content.title
         let body = notification.request.content.body
-        Task { @MainActor in PushInbox.receive(title: title, body: body, once: false) }
+        // what this phone raised itself is already in the list of notices; it is not a message of a server
+        if !notification.request.identifier.hasPrefix(JobNoticeRation.idPrefix) {
+            Task { @MainActor in PushInbox.receive(title: title, body: body, once: false) }
+        }
         completionHandler([.banner, .sound])
     }
 
@@ -86,7 +107,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
         let title = response.notification.request.content.title
         let body = response.notification.request.content.body
-        Task { @MainActor in PushInbox.receive(title: title, body: body, once: true) }
+        if !response.notification.request.identifier.hasPrefix(JobNoticeRation.idPrefix) {
+            Task { @MainActor in PushInbox.receive(title: title, body: body, once: true) }
+        }
         completionHandler()
     }
 }
