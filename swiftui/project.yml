@@ -1,7 +1,7 @@
 # HYDRA-UMC-IOS-CONTROL - the Xcode project of the native app, described for XcodeGen (https://github.com/yonaskolb/XcodeGen).
 # On a Mac, in this folder:  brew install xcodegen && xcodegen generate && open HydraControl.xcodeproj
 # The rules of the app live in the Swift package of this folder (HydraCore); the app target holds the screens and what needs the phone.
-# The identifier ends in ".native" so this app can be installed next to the published one while it is being written.
+# The identifier ends in ".native" so this app can be installed next to a copy of the earlier app that is still on a phone.
 name: HydraControl
 options:
   bundleIdPrefix: com.hydraumc

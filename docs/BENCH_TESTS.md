@@ -1,15 +1,15 @@
 # Bench tests
 
-Every test below is **not executed**. The app is a port of the Android app; its Dart tests run on a computer and the macOS CI job builds it without signing. It has never run on an iPhone, an iPad or an Apple Watch. Write a result only after a person ran the step.
+Every test below is **not executed**. The unit tests of the app run on a Mac and its interface tests on an iPhone simulator. It has never run on an iPhone, an iPad or an Apple Watch. Write a result only after a person ran the step.
 
 ## What the software already covers (no device needed)
 
-- `python tools/hydra_project_tool.py test` runs the Dart tests (reservations, renewal of the claim, jog dead-man, pairing, command contract).
-- The feature contract (`docs/ios_feature_contract.json`) is checked against the Android contract by the CI.
+- `swift test --package-path swiftui` runs the tests of the rules (reservations, jog dead-man, pairing, STOP, command contract).
+- The interface tests of the STOP run on an iPhone simulator.
 
 ## Setup
 
-- A Mac with Xcode, an iPhone and an iPad with a developer profile, an Apple Watch paired to the iPhone, and the server of a Compute Module or a simulated one reachable from the phone.
+- A Mac with Xcode, an iPhone and an iPad with a developer profile and the server of a Compute Module or a simulated one reachable from the phone.
 
 ## Steps
 
@@ -20,7 +20,7 @@ Every test below is **not executed**. The app is a port of the Android app; its 
 | 3 | Lock the phone, reopen the app and watch the session and the claim on a robot. | The session survives; the claim is renewed while the Control screen is open and released when the app is closed. | not executed |
 | 4 | Hold the jog button and let go, switch app, lock the screen, take a call. | Motion stops at once in every case. | not executed |
 | 5 | Turn the Wi-Fi off and on. | The link indicator changes and the controls lock while the link is down. | not executed |
-| 6 | Raise an alert on the server. | It reaches the Apple Watch. | not executed |
+| 6 | Raise an alert on the server with the app open. | It appears in the Alerts page. | not executed |
 | 7 | Rotate the iPhone and the iPad, change the text size and the language. | No text is cut, in all eight languages. | not executed |
 | 8 | Take the screenshots for the store listing on the iPhone and the iPad. | One set per screen and per language. | not executed |
 

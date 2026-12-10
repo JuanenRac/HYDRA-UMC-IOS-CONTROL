@@ -9,7 +9,7 @@
     python tools/sync_sdk_answers.py            # copy the SDK file next to this repository over the vendored one
     python tools/sync_sdk_answers.py --check    # fail when the vendored copy differs; skipped when the SDK is not next to this repository
 
-The tests of the app replay these answers against its models (test/server_answers_test.dart), so what the server may answer is described once, in the SDK.
+The pretend server of the tests of the app (swiftui/bench) answers with them, so what the server may answer is described once, in the SDK.
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 VENDORED = ROOT / "test" / "fixtures" / "server-answers.json"
 SOURCE = ROOT.parent / "HYDRA-UMC-SDK" / "conformance" / "app-fixtures" / "v1" / "server-answers.json"
-# The one stand-in server of the SDK, which test/fake_server_session_test.dart starts as a process
+# The one stand-in server of the SDK, which swiftui/bench/hydra_ws_bench.py builds on
 FAKE_VENDORED = ROOT / "test" / "fixtures" / "fake-server" / "hydra_fake_server.py"
 FAKE_SOURCE = ROOT.parent / "HYDRA-UMC-SDK" / "conformance" / "fake-server" / "hydra_fake_server.py"
 PAIRS = ((VENDORED, SOURCE), (FAKE_VENDORED, FAKE_SOURCE))

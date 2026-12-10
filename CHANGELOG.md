@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The Flutter app is gone; the SwiftUI app is the app:** `lib/`, the `ios/Runner` project, the Windows desktop target, `pubspec.yaml`, the Dart tests, their tools and workflows are removed (they remain in the Git history). The version now lives in `swiftui/project.yml`, and the build, test and unsigned build workflows build the SwiftUI app. Some things the earlier app did are not in this one yet, among them the Live Activity and the Apple Watch companion (their sources are kept in `swiftui/Extensions`, built by no target) and the Siri shortcut of the global stop.
+
 - The server client and the recorded server answers now include the declared tool turn of a language model (a route that is off by default on the server); until the next SDK release the continuous integration fetches that SDK commit.
 - **The SwiftUI app can notify a finished job, off by default:** a switch next to the push one raises a notification of the phone itself when a robot finishes a job, the same robot not twice in 30 seconds and at most three a minute. It only informs, it needs the permission of the system, and the phone sees a job end only while the app is running. In the eight languages. Not tried on a real iPhone.
 

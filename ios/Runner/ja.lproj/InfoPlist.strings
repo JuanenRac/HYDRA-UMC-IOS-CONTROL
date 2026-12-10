@@ -1,8 +1,0 @@
-/* Texts of the permission prompts, in the language of the device. */
-"NSLocalNetworkUsageDescription" = "HYDRA-UMC Control は、実際のロボットを制御するため、ローカルネットワーク上の HYDRA-UMC STUDIO サーバーに接続します。";
-"NSFaceIDUsageDescription" = "HYDRA-UMC Control は、保存済みのサーバーセッションに再接続する前に、Face ID で本人確認を行うことがあります。";
-"NSBluetoothAlwaysUsageDescription" = "HYDRA-UMC Control は、近くの HYDRA-UMC デバイスの状態を読み取るために Bluetooth を使用します。";
-"ShortcutGlobalStopTitle" = "グローバル停止";
-"ShortcutGlobalStopDescription" = "HYDRA-UMC サーバーのすべてのロボットを停止します。";
-"NSMicrophoneUsageDescription" = "HYDRA-UMC Control は、アシスタントのマイクボタンを押している間だけ音声を聞き取り、話した内容をテキスト欄に入力します。";
-"NSSpeechRecognitionUsageDescription" = "HYDRA-UMC Control は、アシスタント用に話した内容をテキストに変換します。既定では iPhone 上で処理されます。";

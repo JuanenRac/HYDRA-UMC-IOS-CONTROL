@@ -30,11 +30,19 @@ printf '%s\n' "* 3. Report the result and keep an interactive terminal open."
 printf '%s\n' "*******************************************************************************"
 printf '\n'
 # HYDRA_UMC_SCRIPT_STANDARD_BANNER_END
-# Runs the non-versioning build check. It does not update the manifest or CHANGELOG.
+# Checks the repository and, where Swift is installed, runs the unit tests of HydraCore. It does not update the manifest or CHANGELOG.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-python3 "$ROOT/tools/build_test.py"
+HYDRA_UMC_CI=1 python3 "$ROOT/tools/ci_validate.py"
 status=$?
+if [ "$status" -eq 0 ]; then
+    if command -v swift >/dev/null 2>&1; then
+        swift test --package-path "$ROOT/swiftui"
+        status=$?
+    else
+        echo "SWIFT_TESTS=SKIPPED no Swift toolchain on this machine"
+    fi
+fi
 echo
 if [ -t 0 ]; then
     read -r -p "Press Enter to close this window..." _

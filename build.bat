@@ -37,53 +37,15 @@ echo ***************************************************************************
 echo.
 REM HYDRA_UMC_SCRIPT_STANDARD_BANNER_END
 REM
-REM Builds the Windows desktop target - the only target this repo can
-REM actually produce a runnable binary for on a Windows machine without
-REM Xcode (windows/ and ios/ are the only 2 platforms configured in this
-REM repo; see `flutter build ipa` on macOS for the real iOS .ipa).
+REM The app is written in SwiftUI (swiftui/) and only a Mac with Xcode can build it: run ./build.sh there.
+REM On Windows this script says so and stops.
 setlocal
 rem Keep the window open for people, never in automation (CI / HYDRA_UMC_CI).
 set "KEEP_OPEN=pause"
 if defined CI set "KEEP_OPEN=ver >nul"
 if "%HYDRA_UMC_CI%"=="1" set "KEEP_OPEN=ver >nul"
-where flutter >nul 2>nul
-if errorlevel 1 (
-    echo [ERROR] flutter was not found on PATH. Install the Flutter SDK
-    echo         ^(https://docs.flutter.dev/get-started/install^) and add its
-    echo         bin\ directory to PATH, then re-run this script.
-    goto :error
-)
-
-echo [1/3] flutter pub get
-call flutter pub get
-if errorlevel 1 goto :error
-
-REM HYDRA_UMC_SCRIPT_STANDARD_VERSION_STEP
-echo [2/3] Reading the project version (building never changes it)...
-for /f "usebackq delims=" %%V in (`python -c "import json; print(json.load(open(r'%~dp0hydra-umc.project.json', encoding='utf-8'))['version'])"`) do set "HYDRA_UMC_VERSION_BUILT=%%V"
-if not defined HYDRA_UMC_VERSION_BUILT set "HYDRA_UMC_VERSION_BUILT=unknown"
-echo       Building v%HYDRA_UMC_VERSION_BUILT% (building never changes the version)
-echo.
-
-echo [3/3] flutter build windows
-call flutter build windows
-if errorlevel 1 goto :error
-
-echo.
-echo Build complete: build\windows\x64\runner\Release\hydra_umc_control.exe
-echo Built v%HYDRA_UMC_VERSION_BUILT%. Building never changes the version; to raise it run: python tools\hydra_project_tool.py bump
-echo.
-echo.
-REM Keep the window open when this is launched by double-click instead of
-REM from an already-open terminal, on success (here) and on failure (:error
-REM below) alike.
-%KEEP_OPEN%
-endlocal
-exit /b 0
-
-:error
-echo.
-echo Build FAILED.
+echo [ERROR] This app is built with Xcode, on a Mac: run ./build.sh there.
+echo         On Windows, build-test.bat checks the repository.
 echo.
 %KEEP_OPEN%
 endlocal

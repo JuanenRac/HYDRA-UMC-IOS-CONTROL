@@ -36,23 +36,25 @@ echo * 3. Report the result and keep an interactive terminal open.
 echo *****************************************************************************
 echo.
 REM HYDRA_UMC_SCRIPT_STANDARD_BANNER_END
-REM Runs the non-versioning build check. It does not update the manifest or CHANGELOG.
+REM Checks the repository (the Swift tests need a Mac or a Swift toolchain). It does not update the manifest or CHANGELOG.
 setlocal
 rem Keep the window open for people, never in automation (CI / HYDRA_UMC_CI).
 set "KEEP_OPEN=pause"
 if defined CI set "KEEP_OPEN=ver >nul"
 if "%HYDRA_UMC_CI%"=="1" set "KEEP_OPEN=ver >nul"
 cd /d "%~dp0"
+set "HYDRA_UMC_CI=1"
 where py >nul 2>&1
 if errorlevel 1 (
-    python tools\build_test.py
+    python tools\ci_validate.py
 ) else (
-    py -3 tools\build_test.py
+    py -3 tools\ci_validate.py
 )
 if errorlevel 1 (
     set "RESULT=1"
 ) else (
     set "RESULT=0"
+    echo SWIFT_TESTS=SKIPPED run build-test.sh on a Mac for the Swift tests
 )
 echo.
 %KEEP_OPEN%

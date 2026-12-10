@@ -31,38 +31,31 @@ printf '%s\n' "*****************************************************************
 printf '\n'
 # HYDRA_UMC_SCRIPT_STANDARD_BANNER_END
 #
-# Builds the Windows desktop target - the only target this repo can
-# actually produce a runnable binary for on a Windows machine without
-# Xcode (windows/ and ios/ are the only 2 platforms configured in this
-# repo; see `flutter build ipa` on macOS for the real iOS .ipa). Runs
-# under Git Bash/WSL on the same Windows machine `flutter build windows`
-# itself requires - this is a bash-shell convenience wrapper, not a
-# Linux/macOS build (there is no linux/ or macos/ platform folder here).
+# Builds the SwiftUI app of swiftui/ for the iPhone simulator, without signing. Only a Mac with Xcode can do it:
+# XcodeGen (brew install xcodegen) makes the Xcode project from swiftui/project.yml.
 set -euo pipefail
 pause() {
     if [ -t 0 ] && [ "${HYDRA_UMC_CI:-}" != "1" ] && [ -z "${CI:-}" ]; then read -r -p "Press Enter to close this window..." _ || true; fi
 }
 trap pause EXIT
+cd "$(dirname "$0")"
 
-if ! command -v flutter >/dev/null 2>&1; then
-    echo "[ERROR] flutter was not found on PATH. Install the Flutter SDK" >&2
-    echo "        (https://docs.flutter.dev/get-started/install) and add its" >&2
-    echo "        bin/ directory to PATH, then re-run this script." >&2
+if ! command -v xcodebuild >/dev/null 2>&1 || ! command -v xcodegen >/dev/null 2>&1; then
+    echo "[ERROR] building the app needs a Mac with Xcode and XcodeGen (brew install xcodegen)." >&2
     exit 1
 fi
 
-echo "[1/3] flutter pub get"
-flutter pub get
-
 # HYDRA_UMC_SCRIPT_STANDARD_VERSION_STEP
-printf '%s\n' "[2/3] Reading the project version (building never changes it)..."
-HYDRA_UMC_VERSION_BUILT="$(python3 -c 'import json, pathlib, sys; print(json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))["version"])' "$(dirname "$0")/hydra-umc.project.json")"
+printf '%s\n' "[1/3] Reading the project version (building never changes it)..."
+HYDRA_UMC_VERSION_BUILT="$(python3 -c 'import json; print(json.load(open("hydra-umc.project.json", encoding="utf-8"))["version"])')"
 printf '%s\n' "      Building v${HYDRA_UMC_VERSION_BUILT:-unknown} (building never changes the version)"
 echo
 
-echo "[3/3] flutter build windows"
-flutter build windows
+echo "[2/3] xcodegen generate"
+(cd swiftui && xcodegen generate)
+
+echo "[3/3] xcodebuild (iPhone simulator, unsigned)"
+(cd swiftui && xcodebuild build -project HydraControl.xcodeproj -scheme HydraControl -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO)
 
 echo
-echo "Build complete: build/windows/x64/runner/Release/hydra_umc_control.exe"
-printf '%s\n' "Built v${HYDRA_UMC_VERSION_BUILT:-unknown}. Building never changes the version; to raise it run: python tools/hydra_project_tool.py bump"
+printf '%s\n' "Built v${HYDRA_UMC_VERSION_BUILT:-unknown}. Building never changes the version; to raise it run: python3 tools/hydra_project_tool.py bump"

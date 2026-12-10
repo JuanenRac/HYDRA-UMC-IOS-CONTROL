@@ -1,4 +1,4 @@
-// HYDRA-UMC-IOS-CONTROL - the native iPhone and iPad app of HYDRA-UMC (in development, next to the published Flutter app).
+// HYDRA-UMC-IOS-CONTROL - the iPhone and iPad app of HYDRA-UMC.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 import SwiftUI
 import HydraCore

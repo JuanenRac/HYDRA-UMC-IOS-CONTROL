@@ -1,3 +1,0 @@
-/* Phrases of the shortcuts of the app, in the language of the device. */
-"Global stop in ${applicationName}" = "Paragem global em ${applicationName}";
-"Stop all robots in ${applicationName}" = "Parar todos os robôs em ${applicationName}";

@@ -1,5 +1,5 @@
 <!-- =============================================================================
-HYDRA-UMC-IOS-CONTROL - iOS and iPadOS operator console for a HYDRA-UMC server, written in Flutter
+HYDRA-UMC-IOS-CONTROL - iOS and iPadOS operator console for a HYDRA-UMC server, written in SwiftUI
 Copyright (C) JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 GPL-3.0-or-later - see LICENSE
 ============================================================================= -->
@@ -16,17 +16,17 @@ GPL-3.0-or-later - see LICENSE
 
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
-  <img src="https://img.shields.io/badge/Framework-Flutter-02569B.svg" alt="Framework">
-  <img src="https://img.shields.io/badge/Language-Dart-0175C2.svg" alt="Language">
+  <img src="https://img.shields.io/badge/UI-SwiftUI-0D96F6.svg" alt="UI">
+  <img src="https://img.shields.io/badge/Language-Swift-F05138.svg" alt="Language">
   <img src="https://img.shields.io/badge/Platform-iOS-000000.svg" alt="Platform">
-  <img src="https://img.shields.io/badge/Tests-723%20passing-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-211%20passing-2ea44f.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.3.9-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-functional-0F6CBD.svg" alt="Maturity">
 </p>
 
 ---
 
-Una app Flutter (Dart) multiplataforma que controla un robot de la plataforma [HYDRA-UMC](https://github.com/JuanenRac/HYDRA-UMC) por Wi-Fi, hablando exactamente el mismo contrato [`REMOTE_API.md`](https://github.com/JuanenRac/HYDRA-UMC-SERVER/blob/main/docs/REMOTE_API.md) que usan [HYDRA-UMC SUITE](https://github.com/JuanenRac/HYDRA-UMC-SUITE) y [HYDRA-UMC-ANDROID-CONTROL](https://github.com/JuanenRac/HYDRA-UMC-ANDROID-CONTROL) - descubrimiento, login, comandos atómicos por robot, y sincronización WebSocket en vivo contra una instancia de [HYDRA-UMC-SERVER](https://github.com/JuanenRac/HYDRA-UMC-SERVER) en ejecución (el backend headless separado del propio proceso de HYDRA-UMC STUDIO - STUDIO es ahora un cliente puro de frontend de ese servidor, igual que esta app).
+Una app para iPhone e iPad, escrita en SwiftUI, que controla los robots de la plataforma [HYDRA-UMC](https://github.com/JuanenRac/HYDRA-UMC) por wifi a través de un [HYDRA-UMC-SERVER](https://github.com/JuanenRac/HYDRA-UMC-SERVER) en marcha, con el mismo contrato [`REMOTE_API.md`](https://github.com/JuanenRac/HYDRA-UMC-SERVER/blob/main/docs/REMOTE_API.md) que los demás clientes.
 
 > **Estado de seguridad física y de ciberseguridad:** este ecosistema no es un sistema de seguridad certificado. Todavía no existe una ruta de E-STOP por hardware, ni límites ni enclavamientos aplicados por el firmware, ni un comando de movimiento verificado; las imágenes de firmware se comprueban con CRC-32 y una firma Ed25519, y una compilación de versión rechaza las claves de desarrollo publicadas (los cargadores de URTC detrás del relé ya no usan una clave compartida: la placa principal verifica un registro Ed25519 contra una tabla de claves públicas, y una placa de expansión instala una imagen solo cuando la placa principal le ha confirmado esa imagen exacta); TLS y TLS mutuo son opcionales y están desactivados por defecto; aún no se ha poblado ni probado ninguna placa propia. Lee la [línea base de seguridad](https://github.com/JuanenRac/HYDRA-UMC-DOCS/blob/main/docs/SECURITY_BASELINE.md) y el [modelo de amenazas](https://github.com/JuanenRac/HYDRA-UMC-DOCS/blob/main/docs/THREAT_MODEL.md) antes de fiarte de cualquier afirmación de aquí para la seguridad de una persona.
 
@@ -38,12 +38,12 @@ Una app Flutter (Dart) multiplataforma que controla un robot de la plataforma [H
 |---|---|
 | Versión | `0.3.9` |
 | Madurez | Funcional |
-| Tests | 723 (`flutter test`) |
-| Tecnología | Flutter 3.x / Dart |
+| Tests | 211 (`swift test --package-path swiftui`) |
+| Tecnología | Swift 5.9 / SwiftUI |
 | Destino | Un iPhone o iPad |
 | En hardware real | Solo simulado: probado con emuladores, dobles de prueba o simuladores; no consta ninguna ejecución en hardware real para esta versión |
 
-**Ir a:** [Resumen](#-resumen) · [Arquitectura](#-arquitectura) · [Funciones](#-funciones) · [Seguridad y protección](#-seguridad-y-protección) · [Interfaces](#-interfaces) · [Configuración](#-configuración) · [Inicio rápido](#-inicio-rápido) · [Pruebas](#-pruebas) · [Resolución de problemas](#-resolución-de-problemas) · [Estructura del repositorio](#-estructura-del-repositorio) · [Proyectos relacionados](#-proyectos-relacionados)
+**Ir a:** [Resumen](#-resumen) · [Arquitectura](#-arquitectura) · [Funciones](#-funciones) · [Seguridad y protección](#-seguridad-y-protección) · [Interfaces](#-interfaces) · [Inicio rápido](#-inicio-rápido) · [Pruebas](#-pruebas) · [Resolución de problemas](#-resolución-de-problemas) · [Estructura del repositorio](#-estructura-del-repositorio) · [Proyectos relacionados](#-proyectos-relacionados)
 
 ## 🚦 Estado del proyecto
 
@@ -54,23 +54,22 @@ Cada línea es una parte de este repositorio y la luz dice hasta dónde llega ho
 | Área | Estado | Qué significa aquí |
 |---|---|---|
 | Software | 🟡 | Funciona para su propósito principal; la comprobación de honestidad de este README lista lo que aún falta |
-| Pruebas | 🟢 | 723 pruebas automáticas, ejecutadas en cada cambio |
+| Pruebas | 🟡 | 211 pruebas automáticas registradas; aún no se ha confirmado el número exacto ni un flujo de trabajo que las ejecute en cada cambio |
 | Hardware real | 🟠 | Solo simulado: probado con emuladores, dobles de prueba o simuladores; no consta ninguna ejecución en hardware real para esta versión |
 | Interfaz y protocolos | 🟡 | Las rutas o los mensajes que ofrece están documentados y probados con un cliente; aún no los han usado todos los clientes |
 | Integración | 🟠 | Sus mensajes y rutas se comprueban contra los contratos compartidos del SDK; no ha funcionado junto con el equipo real |
 | Seguridad | 🟡 | El control de acceso, los límites de entrada o las firmas están implementados y probados en un ordenador; nadie ajeno al proyecto los ha revisado |
-| Despliegue | 🟠 | Publicado como release; instalarlo en un equipo limpio está documentado pero no consta |
 | Parada y seguridad | 🟠 | El camino de parada y sus límites están implementados y probados con simuladores; nunca han funcionado en una máquina real, y esto no es un sistema de seguridad certificado |
 | Idiomas y accesibilidad | 🟡 | La interfaz y su ayuda están en ocho idiomas; el uso con teclado y lector de pantalla no se ha probado |
 | Documentación | 🟢 | README en ocho idiomas, comprobado contra el manifiesto en cada cambio |
 
 ## 🎯 Resumen
 
-Pantallas de la aplicación: **acceso** (dirección del servidor, cuenta, un escaneo de la red local), **panel** (una tarjeta por robot con su LED en vivo y la salud del módulo de cálculo), **control** (cruceta de movimiento, velocidad, válvulas y bombas, reserva del robot, PLAY con una pregunta opcional antes), **cámara** (MJPEG en directo), **vista 3D** (la escena real de STUDIO), **telemetría** (un registro estilo terminal) y **ajustes** (idioma, bloqueo biométrico, interruptores). Un botón rojo **PARO** está en la barra de cada pestaña.
+La barra inferior tiene **Inicio** (el estado de la célula, los robots y la carga del servidor), **Control** (movimiento por pasos y mantenido, velocidad, válvulas y bombas, reserva, HOME/RESET, trabajos), **Cámaras** (la imagen en directo), **Avisos** (lo que vio el teléfono y el registro de fallos del servidor) y **Más** (cuenta, administración, asistente, vista 3D, ayuda). El **PARO** global se dibuja por encima de todas las pantallas.
 
 ## 🧩 Papel en HYDRA-UMC
 
-**HYDRA-UMC-IOS-CONTROL** es la consola de operador de HYDRA-UMC para iPhone e iPad. Está escrita en Flutter para poder compilar, ejecutar y probar su lógica en Windows; la compilación de iOS sigue necesitando Xcode en un Mac. Encuentra un HYDRA-UMC-SERVER en la red local, inicia sesión, muestra y mueve los robots, vigila sus cámaras y una vista 3D, y lo para todo con una pulsación, con el mismo contrato remoto que la SUITE y la aplicación de Android. No es un dispositivo de seguridad.
+**HYDRA-UMC-IOS-CONTROL** es la consola de operador de HYDRA-UMC para iPhone e iPad, escrita en SwiftUI. Encuentra un HYDRA-UMC-SERVER en la red local, inicia sesión, muestra y mueve los robots, mira sus cámaras y una vista 3D, y lo detiene todo con un toque, con el mismo contrato remoto que la SUITE y la app de Android. No es un dispositivo de seguridad.
 
 > **Plataforma:** donde este README dice CM5, se refiere al banco piloto que funciona hoy; la plataforma objetivo de HYDRA-UMC es una NVIDIA Jetson Orin NX de 16 GB, un diseño que no se ha construido ni probado.
 
@@ -80,149 +79,68 @@ Pantallas de la aplicación: **acceso** (dirección del servidor, cuenta, un esc
   <img src="images/architecture.svg" alt="HYDRA-UMC-IOS-CONTROL architecture" width="100%">
 </p>
 
-### Por qué Flutter, no Swift nativo
-
-Esta app tiene como objetivo iOS/iPadOS, pero está construida en **Flutter** en vez de Swift/SwiftUI: el entorno de trabajo de este repositorio es exclusivamente Windows, y un proyecto Swift nativo se puede *escribir* en Windows pero nunca *compilar o ejecutar* ahí (Xcode y el SDK de iOS son exclusivos de macOS). El propio target de escritorio Windows de Flutter permite que esta app se construya, ejecute y pruebe de verdad en esta máquina - `flutter analyze` limpio, `flutter build windows` con éxito, `flutter test` pasando, y el `.exe` compilado arrancando y renderizando sin errores en tiempo de ejecución - en vez de escribir miles de líneas de Swift a ciegas, sin forma alguna de verificar nada de ello hasta que haya un Mac disponible.
-
-**Esto no elimina la propia restricción de Apple** - un `.ipa` real sigue requiriendo Xcode en un Mac (o un runner de CI macOS) para compilarlo y firmarlo; nada de la elección de framework cambia eso. Lo que Flutter aporta es la capacidad de verificar cada otra línea de la lógica propia de esta app (redes, estado, UI) en esta máquina hoy, y de enviar un código base idéntico a iOS más adelante sin reescribirlo.
-
 ## ✨ Funciones
 
-- **Login** (`lib/ui/login_screen.dart`, `lib/state/robot_view_model.dart`) - campos editables de IP/puerto y credenciales del operador más `POST /api/login`; no hay cuenta ni contraseña predefinidas. Un servidor de producción requiere credenciales de arranque configuradas explícitamente para su primer administrador; las cuentas "operator" adicionales de menor privilegio se crean desde Config > Users en la interfaz del navegador. El token de sesión persiste entre arranques en el llavero de iOS (`flutter_secure_storage`); el host y el puerto se guardan con `shared_preferences`. Un botón "Scan local network" (`lib/network/discovery.dart`) encuentra servidores sin que el usuario necesite saber ya la IP.
-- **Descubrimiento de red** (`lib/network/discovery.dart`) - dos rutas independientes corren a la vez desde la hoja "Scan local network": mDNS/Bonjour real (`discoverMdns()`, consulta el servicio `_hydra._tcp.local` que publica `server.ts` vía el paquete `multicast_dns` - esta app es la primera de los 3 clientes remotos del ecosistema en añadirlo) más un escaneo concurrente por fuerza bruta de `GET /api/hydra-info` a través de la(s) subred(es) local(es) real(es) propia(s) de este dispositivo (`scanSubnets()`, derivadas del `NetworkInterface.list()` propio de `dart:io` en vez de una única suposición fija, ya que la LAN de un teléfono tiene tantas probabilidades de ser `192.168.0.x` o `10.x.x.x` como `192.168.1.x`, recayendo en `192.168.1.x` solo si la enumeración de interfaces en sí vuelve vacía). Que mDNS falle en silencio en un build de iOS sin el permiso correspondiente es esperado (el permiso Multicast Networking de Apple no lo concede un `flutter build ios` normal) - el escaneo de subred sigue funcionando de forma independiente de todas formas.
-- **Puerta de acceso biométrica** (`lib/network/biometric_helper.dart`, `lib/ui/biometric_gate_screen.dart`) - Face ID/Touch ID/Windows Hello vía `package:local_auth`, un interruptor opcional en `Settings` que protege la restauración de una sesión guardada válida al arrancar (esta app nunca guarda una contraseña en texto plano, solo un token - adaptado del diseño de relleno de contraseña propio de HYDRA-UMC-ANDROID-CONTROL a esa diferencia).
-- **Sincronización de comandos atómicos** (el propio `_sendAtomicCommand()` de `lib/state/robot_view_model.dart`) - cada escritura (play/pause/stop/jog/valve/pump/speed/vision) usa el endpoint real `POST /api/robot/:id/command`, una carga útil pequeña y dirigida en vez de sobrescribir todo el árbol de settings, con propagación correcta de robot combinado (`combinedWith`) para los 5 comandos que la necesitan.
-- **Sincronización WebSocket en vivo** (`lib/network/hydra_websocket.dart`) - envía el token como subprotocolo `hydra.bearer` y nunca en la URL de conexión (`server.ts` rechaza `/ws?token=` por defecto), maneja tanto tipos de difusión `"settings"` como `"delta"`, se reconecta automáticamente al caerse.
-- **Dashboard** (`lib/ui/dashboard_screen.dart`) - tarjetas por robot, reactivas en tiempo real vía el propio `ChangeNotifier` de `Provider`, convención de LED (verde parpadeando = activo, rojo fijo = inactivo) y visualización de robot combinado (mostrada solo en el lado seguidor, resuelta por id) igualando el propio Dashboard Overview de HYDRA-UMC-STUDIO.
-- **Control Manual** (`lib/ui/control_screen.dart`, `lib/ui/widgets/joystick_pad.dart`) - D-pad de jog (con/sin objetivo de mesa XY), sliders de velocidad/aceleración, interruptores de válvula/bomba, y el **STOP** global (`lib/ui/widgets/stop_all.dart`): una pulsación, sin pulsación larga ni confirmación, para todos los robots (`POST /api/stop-all`), siempre en la barra superior de cada pestaña, también en la de Control. El resultado se muestra robot a robot (aviso si un robot falló o la parada no se guardó; los robots reservados por otra cuenta se marcan), un error de red se reintenta una vez, un servidor que superó su límite de peticiones o sin esa ruta se atiende con la parada por robot, y si nadie responde queda un aviso permanente «STOP no confirmado» hasta que un STOP posterior obtenga respuesta. El botón redondo de parada por robot conserva su protección de pulsación larga.
-- **Reservas y límites de seguridad** (`lib/ui/widgets/access_panel.dart`, `lib/models/access.dart`, `lib/network/hydra_api_client.dart`, `lib/state/robot_view_model.dart`) - La pantalla de Control muestra quién tiene el robot seleccionado (nadie, este dispositivo, la misma cuenta en otro dispositivo u otra cuenta) y ofrece **Reservar** y **Liberar**, además de la lista de todas las reservas del servidor (`GET /api/claims`). El dispositivo guarda un identificador de controlador por instalación y lo envía con cada reserva, liberación, armado del jog y comando (en el cuerpo y en la cabecera `X-Controller-Id`), de modo que la reserva pertenece a la cuenta y a este dispositivo, no a toda la cuenta. Las negativas del servidor se distinguen: reservado por otra cuenta, por tu cuenta en otro dispositivo o ventana, falta el identificador de controlador y jog sin armar. Los límites del modelo del robot se leen de `GET /api/safety-limits`: un paso de jog por encima del límite no se envía y se muestran los avisos del servidor. Cuando el administrador lo exige, hay que pulsar **Armar jog** (con cuenta atrás) antes de que el joystick mueva el robot; el armado termina solo, con STOP o al liberar. Las reservas son opcionales: un robot que nadie reservó se controla como antes. Solo para un **administrador**, aparece un botón **Tomar el control** sobre un robot que tiene otra persona; pide confirmación y luego reserva el robot con `force: true` (el servidor solo lo admite de administradores y vuelve a comprobar el rol). Las escrituras son condicionales: cada una lleva la revisión del robot que esta app vio por última vez (`If-Match`, `lib/models/contract_v2.dart`) y, si otra persona cambió el robot entretanto, el servidor responde 412, no se aplica nada, el robot se vuelve a leer y el mensaje lo dice (Estándar comprueba reservas, mesa y comandos puntuales; Estricto comprueba todo salvo STOP; Desactivado no comprueba nada; la elección está en la lista de reservas; STOP nunca se comprueba). El jog de la mesa XY es un único comando atómico `table` (un servidor antiguo recibe los jogs que entiende), el servidor empuja las reservas por el WebSocket para que la pantalla Control deje de consultar mientras llegan, y los administradores leen el registro de auditoría (`lib/ui/widgets/audit_dialog.dart`) con su cadena SHA-256 verificada dos veces, por el servidor y en el dispositivo, y pueden copiar sus líneas como `.jsonl`.
-- **Interruptores opcionales** - dos interruptores, ambos apagados por defecto: *Bloquear órdenes con datos guardados* (Ajustes) retiene toda orden salvo el STOP mientras la pantalla muestra la copia guardada del estado de los robots y no el estado real, y *No explorar redes de datos móviles ni VPN* (pantalla de acceso) deja esas interfaces fuera del barrido de la subred. Los botones del D-pad de jog miden al menos 44 pt y VoiceOver los anuncia con su eje y dirección; la imagen de la cámara se cierra mientras la app está en segundo plano.
-- **Preguntar antes de PLAY** - activado por defecto, se desactiva en Ajustes: antes de empezar una trayectoria la app muestra el robot, sus puntos grabados, la velocidad y quién lo tiene reservado (un robot reservado por otra persona avisa de que el servidor rechazará la orden). Un robot que ya está reproduciendo no vuelve a preguntar. La elección se conserva.
-- **Quién se conecta al servidor:** un botón Conexiones del panel de acceso abre una lista sencilla de las apps que el servidor ha visto (tipo, usuario, versión, red local o desde fuera, las sesiones abiertas ahora, las entradas que funcionaron o fueron rechazadas, hace cuánto) y las últimas entradas, entradas rechazadas, salidas y sesiones terminadas, leídas de las rutas de conexiones del servidor. Un administrador ve todas las entradas y cualquier otra cuenta solo las suyas; ninguna lista lleva contraseñas ni tokens y una dirección solo aparece si se indicó al servidor que la guardara. Lo dice con claridad cuando el servidor es demasiado antiguo para ofrecerlas.
-- **Opciones de acceso del servidor en Ajustes (solo administradores):** una entrada de Ajustes abre nueve interruptores leídos de la configuración del servidor: la ruta de salud sin iniciar sesión, el anuncio de la parada global, guardar la dirección de cada cliente en el historial de conexiones, las imágenes de cámara sin ticket, un token en la dirección del WebSocket, el ocultado de secretos en el registro, la firma de una confirmación hablada, la contraseña de una cámara IP entregada por el entorno de su proceso y TLS activado por una instalación nueva. Cada uno muestra de dónde viene su valor (por defecto, guardado desde una pantalla o fijado por el entorno del servidor, que lo bloquea), solo se envía lo que cambió, todo cambio que baja la protección pregunta antes y un servidor que no ofrece una opción no la muestra.
-- **Bluetooth LE (GATT)** (`lib/network/hydra_ble_client.dart`, `lib/network/ble_contract.dart`, `lib/network/ble_gatt_fbp.dart`) - Un cliente GATT real que sigue un contrato documentado: búsqueda filtrada por el servicio HYDRA, conexión con negociación de MTU, comprobación del servicio, notificaciones, mensajes por tramas en ambos sentidos, una escritura cada vez, reconexión automática con esperas crecientes, el permiso de Bluetooth de iOS y un mensaje claro en el idioma del usuario para cada fallo. **Ningún dispositivo HYDRA-UMC implementa todavía la parte periférica:** el cliente solo se ha probado contra un GATT simulado, el enlace Bluetooth nunca se ha ejecutado en un iPhone y los comandos al robot no se envían por Bluetooth.
-- **Notificaciones push** (`lib/network/push_bridge.dart`, `ios/Runner/AppDelegate.swift`, `lib/state/robot_view_model.dart`) - un interruptor en Ajustes, apagado hasta que la persona lo activa: la app pide permiso, toma el token de dispositivo del sistema y lo registra en el servidor (`POST /api/push/devices`, con el idioma de la app), que después avisa al teléfono por el servicio push de Apple cuando termina un trabajo o se da una parada global; el token se quita del servidor al apagar el interruptor o al cerrar sesión. El servidor las tiene apagadas por defecto. Construido y probado contra un sistema simulado y un servidor local; ninguna notificación ha llegado a un iPhone real, porque eso necesita la cuenta de desarrollador de Apple descrita en la documentación del servidor.
-- **Parada global desde fuera de la app** (`ios/Runner/GlobalStopShortcut.swift`, `lib/network/shortcut_bridge.dart`, `lib/state/robot_view_model.dart`) - un atajo para la app Atajos, Siri, Spotlight y el botón de acción, y una acción rápida en el icono de la app, en los ocho idiomas. Abren la app y hacen la misma parada global que el botón STOP (`POST /api/stop-all` con la sesión de la persona, y el respaldo robot a robot), así que el contrato y el manejo del token son los mismos; una petición espera una sesión un minuto como máximo y después se descarta, de modo que una parada pedida hace tiempo nunca se dispara más tarde. Construido en CI, nunca ejecutado en un iPhone.
-- **Cámara** (`lib/ui/camera_screen.dart`, `lib/ui/widgets/mjpeg_view.dart`) - un pequeño analizador de stream MJPEG hecho a mano (sin paquete de terceros), un estado claro de "Camera Disabled" en vez de una imagen en blanco silenciosa, y un interruptor para activar/desactivar el sistema de visión de un robot directamente desde el servidor (el comando atómico `"vision"` propio de `server.ts`).
-- **Vista 3D** (`lib/ui/three_d_screen.dart`) - embebe el propio viewport 3D en tiempo real de HYDRA-UMC-STUDIO en un WebView (`?hideUI=true&robotId=#token=`), el mismo enfoque que la app de Android, por la misma razón (obtiene gratis la escena 3D real, actualmente en producción). Recae en un placeholder honesto en plataformas que `webview_flutter` no soporta (el target de escritorio Windows de este repositorio, usado para verificación de build).
-- **Métricas del sistema** (`lib/state/robot_view_model.dart`) - `GET /api/system/metrics` consultado cada 5s, la misma cadencia que los otros 2 clientes, mostrado en el Dashboard.
-- **UI en 8 idiomas** (`lib/l10n/`, pipeline estándar `flutter gen-l10n`) - inglés, español, francés, alemán, italiano, japonés, chino y portugués, igualando al resto de clientes de este ecosistema. Un ajuste persistido en `Ajustes > Idioma` usa por defecto el idioma del sistema; `RobotViewModel.lastError` es un `HydraError` tipado en lugar de texto en inglés ya formateado, así que los mensajes de error de la lógica de negocio (fallos de inicio de sesión/conexión/comando) también se traducen correctamente, no solo el texto estático de las pantallas.
-- **Caché de estado sin conexión** (`lib/network/state_cache.dart`) - el último árbol de ajustes conocido se guarda en disco (con debounce de 1s) junto con el instante real en que se guardó, así que las pantallas de Dashboard/Control muestran datos reales, aunque potencialmente desactualizados, inmediatamente al arrancar en vez de un estado vacío mientras el `connect()` real todavía está en curso. Un aviso real y visible (no una suposición silenciosa) indica "mostrando datos en caché de las HH:mm" mientras eso siga siendo cierto. Se sustituye por los datos reales en cuanto la conexión tiene éxito.
-- **Telemetría** (`lib/ui/telemetry_screen.dart`) - un registro estilo terminal, más reciente primero, de eventos reales de conexión/inicio de sesión/comandos, limitado a 50 entradas, con una acción para borrarlo - la misma convención "verde Matrix" que la propia pestaña de Telemetría de HYDRA-UMC-ANDROID-CONTROL.
-- **Asistente de Voz en la App** (`lib/ui/voice_assistant_dialog.dart`) - un icono de micrófono en la barra superior abre un diálogo para escribir una pregunta o una orden, enviada a `HYDRA-UMC-VOICE-UI` por la misma ruta real `POST /api/voice/turn` que usan el botón de voz propio de HYDRA-UMC-ANDROID-CONTROL y su relé con el reloj emparejado. Un dictado opcional (un interruptor en Ajustes, apagado por defecto) escribe lo que dices en el cuadro de texto con el framework Speech de iOS, en el propio iPhone salvo que permitas el reconocimiento en línea de Apple; el texto nunca se envía solo, y al servidor solo llega texto, nunca audio. Una respuesta nunca emite un comando de robot directamente.
-- **Pestaña Ecosistema, diagnóstico de conexión y superficies fuera de la app** (`lib/ui/ecosystem_tab.dart`, `lib/ui/connection_diagnostics_dialog.dart`, `lib/state/external_surfaces.dart`) - la pantalla de Telemetría tiene una pestaña Ecosistema (los manifiestos de proyecto que encuentra el servidor, con bombilla solo para los servicios que declaran uno); Ajustes abre el diagnóstico de conexión (esquema, cómo se confía en el certificado, versiones, latencia de unas lecturas de `GET /api/hydra-info`, el estado del enlace y un informe para copiar sin contraseñas ni tokens); y tres interruptores, todos apagados por defecto, activan notificaciones locales (trabajo terminado, robot sin conexión o en modo seguro, conexión perdida), una Live Activity con el progreso de la trayectoria en curso y un estado con petición de STOP para un Apple Watch emparejado. Las partes en Swift y las fuentes de la Live Activity y de la app del reloj (`ios/HydraLiveActivity`, `ios/HydraWatch`) están escritas pero no compiladas en Xcode ni probadas en un iPhone o un reloj, y esas dos extensiones aún necesitan sus targets en Xcode.
-- **Canal de comandos y mantenimiento de la reserva** (`lib/state/robot_command_repository.dart`, `lib/models/robot_command_contract.dart`, `lib/models/access.dart`) - el mismo reparto que HYDRA-UMC-ANDROID-CONTROL: un repositorio fuera del view model guarda la revisión de cada robot, repite un stop cuando nadie responde, envía un movimiento `table` como jogs a un servidor antiguo, cuenta los jogs en el cable, agrupa los comandos continuos y mide cada respuesta, y los nombres y límites de los comandos se generan desde `docs/robot_command_contract.json` (copia idéntica del fichero de Android) con `tools/gen_command_contract.py`, comprobado por la validación. Mientras la pantalla de Control está abierta, una reserva que tiene este dispositivo se pide de nuevo poco antes de acabar, para que una sesión larga no pierda el robot, y las reservas del dispositivo se liberan al cerrar sesión. La lectura de la carga del servidor cada pocos segundos reconstruye solo la barra que la muestra, no todas las pantallas. Probado con un servidor falso; no se ha ejecutado en un iPhone.
-- **HOME/RESET** (`lib/ui/control_screen.dart`, `lib/util/home_reset.dart`, `lib/state/robot_view_model.dart`) - un botón que lleva el robot seleccionado a su posición cero mediante el comando `reset` del servidor. Viene apagado: un interruptor en Ajustes lo activa y la elección se conserva. Pide confirmación dos veces, en orden y dentro de un plazo, antes de enviar nada. Se rechaza, con una frase propia, cuando el robot está reproduciendo, en modo seguro, sin conexión o sin posición, mientras se envía un STOP o no se confirmó, mientras hay un jog en el cable, cuando el jog debe armarse y no lo está, y para una sesión que no es de operador ni de administrador (el servidor vuelve a decidir el rol). El comando lleva un número creciente como el jog, y un servidor que no conoce `reset` se distingue y se recuerda. El valor por defecto, el número de pasos y el plazo se leen de `docs/robot_command_contract.json`. Probado contra un servidor falso local: no interviene ningún robot.
-- **Movimiento continuo, salud del enlace, emparejamiento por enlace, alertas al reloj y selector de Work** (`lib/util/dead_man_jog.dart`, `lib/network/dead_man_jog_runner.dart`, `lib/state/dead_man_jog_controller.dart`, `lib/util/pairing_link.dart`, `lib/util/watch_alerts.dart`, `lib/util/watch_relay.dart`, `lib/util/work_files.dart`) - lo mismo que la aplicación de Android, con cada número leído de `docs/robot_command_contract.json`. El **movimiento continuo** (un interruptor en Ajustes, apagado por defecto) mueve un eje mientras se mantiene un botón: `jogStart`, un latido cada 100 ms y `jogStop`; el eje se detiene (una parada enviada con la urgencia de un STOP, reintentada) al soltar, con STOP, al salir de la pantalla, al perder la conexión, tras dos latidos fallidos, tras 30 segundos, con un enlace malo o cuando el servidor rechaza un latido. Un **indicador del enlace** (encendido por defecto) muestra lo rápido que responde el servidor, y un segundo interruptor (encendido por defecto) bloquea el movimiento continuo con un enlace lento o perdido. El **emparejamiento por enlace** (apagado por defecto) lee `hydra-umc://pair?host=..&port=..&fp=..&name=..`, abierto por la cámara del teléfono o pegado en el acceso o en Ajustes, lo valida con rigor, muestra lo leído y pregunta antes de guardar nada; un enlace sin la huella del certificado se rechaza siempre, y con ella la app exige TLS y la fija. Las **alertas al Apple Watch** (conexión perdida o restablecida, robot sin conexión o en modo seguro, un STOP sin confirmar o confirmado) están racionadas y necesitan también la opción del Apple Watch; los relés de la presencia del operador y de la confirmación en dos pasos de una orden hablada están apagados por defecto y esperan endpoints que el servidor aún no tiene. El **selector de Work** lista los ficheros de trabajo de la carpeta del robot y carga uno con el comando `trajectory` tras comprobar sus puntos como lo hace el servidor; nunca inicia la reproducción. Escrito sin un Mac: **sin compilar en Xcode ni probado en un iPhone o un reloj**; la lógica se prueba en la VM de Dart con relojes, servidores y puentes falsos.
-- **Inicio de sesión en dos pasos** (`lib/ui/totp_screen.dart`, `lib/state/totp_flow.dart`, `lib/util/totp_rules.dart`, `lib/network/totp_api.dart`) - **Ajustes → Inicio de sesión en dos pasos** activa el segundo factor de la cuenta con sesión iniciada (la contraseña, luego la clave para una app de autenticación, luego el primer código; la clave se copia para pegarla en la app), muestra una sola vez los códigos de recuperación de un solo uso, dice cuántos quedan (con un aviso si son dos o menos), crea un juego nuevo (los viejos dejan de valer) y desactiva el factor con la contraseña y un código. El formulario de acceso pide un código de la app o uno de recuperación cuando el servidor dice que la cuenta tiene segundo factor, y distingue un código erróneo y la espera tras demasiados errores de una contraseña errónea. La clave y los códigos siguen ocultos hasta que la persona pide verlos, no se escriben nunca en un registro, un almacén ni el estado guardado de la pantalla, se descartan al acabar el paso y se vuelven a ocultar cuando la app sale de primer plano. Tiene los mismos pasos, estados y textos que la app de Android, con una diferencia del sistema: Flutter no puede mantener una pantalla fuera de las capturas ni marcar el portapapeles como sensible, así que aquí no hay interruptor de capturas.
+- **Inicio de sesión** con segundo paso, servidores guardados, búsqueda en la red local (Bonjour y un recorrido de las subredes) y emparejamiento por enlace o código QR (apagado por defecto). La sesión solo se guarda en el llavero con «Recordarme».
+- **PARO global:** un toque, sin confirmación, todos los robots, dibujado por encima de avisos y paneles.
+- **Control:** PLAY (con pregunta previa), pausa, paro y modo seguro, reserva y toma de control, movimiento por pasos y mantenido con hombre muerto, HOME/RESET en dos pasos, velocidad, válvulas, bombas y trabajos.
+- **Estado en directo** por WebSocket, con una copia del último estado en el teléfono que cada página marca como datos guardados.
+- **Cámaras, avisos y vista 3D:** la imagen en directo de cada robot, una lista de avisos guardada en el teléfono, el registro de fallos y la salud de las placas del servidor, y la vista 3D del servidor.
+- **Cuenta y administración:** segundo paso de acceso, opciones de acceso y límites de seguridad del servidor, registro de auditoría, quién se conecta, ecosistema, asistente de texto con dictado opcional.
+- **Avisos, apagados por defecto:** notificaciones push del servidor, una notificación local al terminar un trabajo y aviso de una versión nueva.
+- **Ayuda** por pantalla y nivel, e informe de diagnóstico para compartir. Ocho idiomas.
 
 ## 🔒 Seguridad y protección
 
 | Amenaza | Defensa | Dónde |
 |---|---|---|
-| Un token robado del teléfono | El token, el nombre de usuario y el token de renovación se guardan con `flutter_secure_storage` (el llavero de iOS); solo el servidor, el puerto y las preferencias van a `shared_preferences`; la aplicación nunca guarda una contraseña en claro | `network/auth_prefs.dart` |
-| Credenciales en la copia guardada del estado | La copia del último estado que se escribe en disco pierde las claves `ipUsername` e `ipPassword` a cualquier profundidad, y se borra al cerrar sesión | `network/state_cache.dart` |
-| El token en un registro o en la dirección del WebSocket | El token va en el subprotocolo `hydra.bearer` del WebSocket y nunca en su dirección; la vista 3D incrustada lo recibe en el fragmento de la dirección (`#token=`), que no se envía al servidor; una prueba comprueba ambas cosas | `network/hydra_websocket.dart`, `util/viewer_url.dart` |
-| Alguien con el teléfono desbloqueado | Un bloqueo biométrico opcional (Face ID, Touch ID) controla la restauración de una sesión guardada al arrancar; la imagen de la cámara se cierra mientras la aplicación está en segundo plano | `network/biometric_helper.dart`, `ui/biometric_gate_screen.dart` |
-| Un robot movido por dos personas, un PLAY pulsado por error o un paro que no llega | El robot se reserva antes de moverlo y la pantalla dice quién lo tiene; PLAY pregunta primero por defecto y muestra el robot, sus puntos, la velocidad y quién lo tiene reservado; el paro global se reintenta una vez, recurre a un paro por robot y mantiene un aviso persistente «PARO sin confirmar» si nadie respondió | `models/access.dart`, `util/play_confirmation.dart`, `ui/widgets/stop_all.dart` |
+| Una sesión robada del teléfono | La sesión solo se guarda en el llavero si se marca "Recordarme"; la contraseña nunca se guarda | `Storage.swift` |
+| Un servidor que no es el tuyo | HTTPS primero, HTTP sin cifrar solo si se permite, y huellas de certificado por servidor | `Tls.swift` |
+| Un paro que no llega | Un toque sin confirmación, nunca desactivado; mientras nadie responde, la app dice que el paro no está confirmado | `Stop.swift` |
 
-**Lo que nunca hace:** sustituir una parada de emergencia física. Por defecto solo habla HTTPS con un servidor fuera del teléfono: HTTP sin cifrar está apagado salvo que los ajustes de Seguridad lo permitan (un servidor fuera de la red local necesita un segundo interruptor), y opcionalmente se puede fijar un certificado. El PARO es el paro por software del servidor.
+**Lo que nunca hace:** sustituir a una parada de emergencia física. El PARO es el paro por software del servidor.
 
 ## 🔌 Interfaces
 
 | Topic o ruta | Qué lleva |
 |---|---|
-| `POST /api/login`, `/api/logout`, `/api/refresh` | iniciar y cerrar sesión y renovarla |
-| `GET /api/hydra-info` | reconoce un servidor real; lo usan el escaneo de subred y la dirección manual, con un reintento por HTTPS |
-| `GET /api/settings`, `/api/system/metrics`, `/api/safety-limits`, `/api/claims` | el estado de los robots, el módulo de cálculo (cada 5 s), los límites de seguridad de cada modelo y las reservas |
-| `POST /api/robot/{id}/command`, `/claim`, `/release`, jog arming | un comando pequeño para un robot, su reserva y el armado de un movimiento manual, con escrituras condicionales por revisión del robot |
-| `POST /api/stop-all` | el PARO global: todos los robots, con respuesta robot por robot |
-| `GET /api/audit`, `POST /api/voice/turn`, `GET /api/camera/{id}/stream` | el registro de auditoría (administradores, con su propia comprobación de cadena SHA-256), un turno de voz escrito y el flujo MJPEG de una cámara |
-| WebSocket `hydra.bearer`, mDNS `_hydra._tcp.local` | cambios de estado en vivo (mensajes `settings` y `delta`, reconexión tras 3 s hasta 30 s, un ping cada 20 s) y el anuncio Bonjour del servidor |
-
-## ⚙️ Configuración
-
-La aplicación no tiene fichero de configuración: todo se fija en pantalla y se guarda en el dispositivo. Los valores por defecto vienen del código.
-
-| Variable | Por defecto | Qué fija |
-|---|---|---|
-| Ajustes > Preguntar antes de PLAY | activado | muestra el robot, sus puntos, la velocidad y quién lo tiene reservado antes de empezar una trayectoria |
-| Ajustes > Bloquear órdenes con datos guardados | desactivado | retiene toda orden salvo PARO mientras la pantalla muestra la copia guardada del estado y no la viva |
-| Acceso > No escanear redes de datos móviles ni VPN | desactivado | deja esas interfaces fuera del escaneo de subred (32 equipos a la vez, puerto 3000 salvo que escribas otro) |
-| Ajustes > Bloqueo biométrico | desactivado | pide Face ID o Touch ID antes de restaurar una sesión guardada al arrancar |
-| Ajustes > Idioma | el idioma del sistema | uno de los ocho idiomas de la aplicación (`lib/l10n/`), que se mantiene entre arranques |
+| `POST /api/login`, `/api/logout`, `/api/refresh` | iniciar sesión, cerrarla y renovarla |
+| `GET /api/hydra-info` | distingue un servidor real al buscar |
+| `POST /api/robot/{id}/command`, `/claim`, `/release` | una orden pequeña para un robot y su reserva |
+| `POST /api/stop-all` | el PARO global |
+| WebSocket `/ws`, Bonjour `_hydra._tcp` | cambios de estado en directo y localización del servidor |
 
 ## 🚀 Inicio rápido
 
-Requiere el SDK estable de Flutter (Dart 3.13 o superior). Windows ejecuta la lógica y las pruebas; una compilación real para iPhone necesita Xcode en un Mac.
+Requiere un Mac con Xcode y XcodeGen (`brew install xcodegen`). La app no se ha ejecutado en un iPhone real.
 
 ```bash
-flutter pub get                  # downloads the packages
-flutter test                     # runs the unit tests on this machine
-./build-test.sh                  # non-mutating build check (build-test.bat on Windows)
-flutter build ios --no-codesign  # a real iOS build; only on a Mac with Xcode
+swift test --package-path swiftui  # runs the unit tests of the rules (a Mac)
+cd swiftui && xcodegen generate    # makes the Xcode project from project.yml
+./build.sh                         # builds the app for the iPhone simulator, unsigned
+./build-test.sh                    # non-mutating check (build-test.bat on Windows)
 ```
-
-**Un iPhone sin cuenta de Apple Developer:** el workflow manual *iOS unsigned build* (Actions > Run workflow) compila la app de Flutter para el simulador y empaqueta un IPA sin firma; los dos quedan como artefactos, con su SHA-256 en el resumen de la ejecución. Se descarga el IPA, se comprueba su suma y se firma uno mismo con su propio Apple ID en AltStore o Sideloadly (My Apps > + > el IPA): la firma dura 7 días y se renueva desde la misma herramienta, y las notificaciones push no funcionan en una compilación firmada así. Nada de esto se ha ejecutado en un iPhone real.
 
 ## 🧪 Pruebas
 
-723 pruebas automáticas se ejecutan con `flutter test`. No necesitan hardware ni nada fuera de esta máquina.
+211 pruebas automáticas se ejecutan con `swift test --package-path swiftui`. No necesitan hardware ni nada fuera de esta máquina.
 
 El CI ejecuta `HYDRA_UMC_CI=1 python tools/ci_validate.py`, que comprueba el manifiesto, los documentos, los ocho README y las imágenes.
 
 ## 🏗️ Compilación y publicación
 
-Requiere el [Flutter SDK](https://docs.flutter.dev/get-started/install) (canal stable). Este repositorio se compila/verifica contra Flutter 3.47.0. Solo `windows/` e `ios/` están configuradas como plataformas en este repositorio (sin carpetas `android/`, `linux/`, `web/`, o `macos/`) - Windows existe para que la lógica propia de esta app se pueda compilar y ejecutar sin un Mac; iOS es el objetivo real.
+El proyecto de Xcode lo genera XcodeGen a partir de `swiftui/project.yml`; las reglas viven en el paquete Swift `HydraCore`. En un Mac, `./build.sh` compila la app para el simulador sin firmar, y el workflow manual *iOS unsigned build* empaqueta además un IPA sin firma que cada persona puede firmar con su Apple ID.
 
-### Scripts de build
+### Versiones
 
-```bash
-./build.sh     # Git Bash / WSL - flutter pub get + flutter build windows
-build.bat      # cmd.exe / PowerShell - flutter pub get + flutter build windows
-```
-
-Ambos producen `build/windows/x64/runner/Release/hydra_umc_control.exe`, y ninguno cambia la versión de la app - ver [Versionado](#versionado) más abajo.
-
-### Build manual
-
-```bash
-flutter pub get
-flutter analyze          # analisis estatico - sin necesidad de compilador
-flutter test             # pruebas de widgets
-dart run tool/bump_version.dart  # sube la versión, igual que hacen build.sh/build.bat
-flutter build windows    # produce build/windows/x64/runner/Release/hydra_umc_control.exe
-flutter run -d windows   # o -d <ios-device-id> desde un Mac
-```
-
-**Compilar el `.ipa` real de iOS** requiere Xcode en macOS - desde esa máquina: `flutter build ipa` (o abrir `ios/Runner.xcworkspace` directamente en Xcode). Esto no se puede hacer desde Windows; ver "Por qué Flutter, no Swift nativo" arriba.
-
-### Versionado
-
-Este repositorio sigue una política a nivel de ecosistema: compilar nunca cambia la versión. El comando `bump` explícito (`python tools/hydra_project_tool.py bump`) ejecuta `tool/bump_version.dart`, que aplica:
-
-- **Patch, estilo cuentakilómetros (base 10):** +1 en cada bump; al
-  superar 9 se resetea a 0 y minor sube +1 - p. ej. `0.0.9` ->
-  `0.1.0`. Major nunca se toca automáticamente.
-- **Build number** (la parte tras `+`): un contador monotónico simple,
-  +1 en cada bump, sin acarreo.
-
-El mismo script regenera `lib/app_version.dart` (generado, no editado a
-mano - un simple archivo `const`, no una dependencia nueva en tiempo de
-ejecución como `package_info_plus`), que la app lee en tiempo real para
-mostrar su propia versión en la pantalla de **Ajustes**. Ver
-[CHANGELOG.md](CHANGELOG.md) para el historial de versiones.
+Compilar nunca cambia la versión. `python3 tools/hydra_project_tool.py bump` la sube en `swiftui/project.yml` y en el manifiesto. Véase [CHANGELOG.md](CHANGELOG.md).
 
 ## 🩺 Resolución de problemas
 
 | Ves | Porque | Haz |
 |---|---|---|
-| «Sesión no autorizada: inicia sesión de nuevo» | El servidor rechazó el token (el WebSocket se cerró con el código 1008) o caducó | Inicia sesión otra vez |
-| «PARO sin confirmar por el servidor» | Nada respondió al PARO global dentro de su tiempo límite corto, o el servidor no pudo guardar el estado de paro | Púlsalo otra vez; si el aviso sigue, usa la parada de emergencia física |
-| El robot está reservado por otra cuenta, o por tu cuenta en otro dispositivo | Una reserva pertenece a la cuenta y al dispositivo (un identificador de controlador por instalación) | Usa ese dispositivo, o libera allí la reserva |
-| «Mostrando datos guardados de HH:mm» | El servidor no está al alcance y la pantalla muestra la copia guardada del último estado; con Bloquear órdenes con datos guardados activado, toda orden salvo PARO queda retenida | Revisa el servidor y el Wi-Fi; la pantalla vuelve a estar en vivo sola cuando vuelve la conexión |
-| «Movimiento rechazado: el paso supera el límite» | El paso supera el límite que el servidor fija para este modelo de robot (`GET /api/safety-limits`) | Usa un paso menor; no se envió nada |
-| «Buscar en la red local» no encuentra ningún servidor | En un iPhone real, Bonjour necesita un permiso que una compilación simple no lleva, y el escaneo puede dejar fuera las redes de datos móviles y VPN | Conéctate al mismo Wi-Fi que el servidor, o escribe a mano su dirección y puerto |
+| La búsqueda no encuentra servidores | El teléfono está en otra red o se denegó el permiso de red local | Conéctate a la misma wifi, permítelo en los ajustes de iOS o escribe la dirección a mano |
+| "PARO no confirmado" | Nada respondió al paro global | Púlsalo otra vez; si sigue, usa la parada de emergencia física |
 
 ## 📂 Estructura del repositorio
 
@@ -235,37 +153,33 @@ mostrar su propia versión en la pantalla de **Ajustes**. Ver
 
 ```text
 HYDRA-UMC-IOS-CONTROL/
-├── lib/                                                              código fuente
-│   ├── main.dart                                                     Punto de entrada de la app, ChangeNotifierProvider + puerta de login
-│   ├── app_version.dart                                              GENERADO - regenerado por bump_manifest_version.py, no editar a mano
-│   ├── models/                                                       modelos de datos y reglas puras
-│   ├── network/                                                      cliente REST, WebSocket y descubrimiento
-│   ├── state/                                                        el estado que escucha cada pantalla
-│   ├── l10n/                                                         Localizaciones reales generadas (8 idiomas) - ver l10n.yaml en la raíz del repo
-│   ├── util/                                                         Utilidades sin pantalla propia
-│   └── ui/                                                           pantallas y widgets
-├── swiftui/                                                          app nativa en SwiftUI, en desarrollo junto a la app Flutter
-├── ios/                                                              Proyecto Xcode (compilar solo desde macOS)
-├── windows/                                                          Target de escritorio Windows - verificacion de build sin un Mac
-├── tools/                                                            herramientas del proyecto y comprobaciones del CI
-├── test/                                                             las pruebas unitarias de la lógica
-├── images/                                                           banner e imágenes del README
-├── .github/                                                          flujo de CI y plantillas de incidencias
-├── build.bat / build.sh                                              flutter pub get y luego flutter build windows; nunca cambia la versión
-├── docs/ARCHITECTURE.md                                              arquitectura del proyecto
-├── pubspec.yaml / pubspec.lock / l10n.yaml / analysis_options.yaml   La definición del paquete Flutter y sus versiones fijadas, los ajustes del generador de l10n y las reglas de lint
-├── CHANGELOG.md                                                      qué cambió en cada versión
-├── build-test.sh                                                     comprobación de compilación sin cambios
-├── bump_manifest_version.py                                          sincroniza la versión del manifiesto
-├── hydra-umc.project.json                                            manifiesto: versión, madurez, familia
-└── test.sh                                                           comprobación de compilación sin cambios (flutter test ejecuta las pruebas unitarias)
+├── swiftui/                   la aplicación (SwiftUI)
+│   ├── Sources/               reglas sin pantalla
+│   ├── App/                   pantallas y el PARO
+│   ├── Tests/                 pruebas unitarias y de interfaz
+│   ├── bench/                 servidor simulado de las pruebas
+│   ├── Extensions/            fuentes de la Live Activity y de la app del reloj, aún fuera de la compilación
+│   ├── project.yml            el proyecto de Xcode
+│   └── Package.swift          el paquete HydraCore
+├── tools/                     herramientas del proyecto y comprobaciones del CI
+├── test/                      respuestas del servidor
+├── images/                    banner e imágenes del README
+├── .github/                   flujo de CI y plantillas de incidencias
+├── build.bat / build.sh       compila la app (Mac)
+├── docs/ARCHITECTURE.md       arquitectura del proyecto
+├── CHANGELOG.md               qué cambió en cada versión
+├── build-test.sh              comprobación de compilación sin cambios
+├── bump_manifest_version.py   sincroniza la versión del manifiesto
+├── hydra-umc.project.json     manifiesto: versión, madurez, familia
+├── test.sh                    comprobación sin cambios
+└── bump_version.py            sube la versión
 ```
 
 </details>
 
 ## 🗺️ Hoja de ruta y límites conocidos
 
-No hay compilación para iPhone ni iPad en el CI: `flutter build ios` necesita Xcode en un Mac, así que la aplicación solo se ha ejecutado y probado en Windows. El descubrimiento por Bonjour necesita un permiso que una compilación simple no lleva, así que en un iPhone real el escaneo de subred es lo que encuentra el servidor. Las partes en Swift (dictado, notificaciones locales, Live Activity, enlace con el Apple Watch) están escritas pero nunca se han compilado en Xcode ni ejecutado en un iPhone o un reloj; la Live Activity y la app del reloj esperan sus targets en Xcode.
+La app solo ha funcionado en pruebas unitarias y en un simulador de iPhone: nunca en un iPhone o iPad real. La app anterior tenía cosas que esta aún no tiene: la Live Activity y la app del Apple Watch (sus fuentes están en `swiftui/Extensions`, sin ningún destino que las compile) y el atajo de Siri del paro global.
 
 ## 🌍 Idiomas
 
@@ -369,7 +283,8 @@ Este proyecto es parte del ecosistema de robótica HYDRA-UMC del mismo autor (Ju
 Dónde leer más:
 
 * [docs/SOURCE_MAP.md](docs/SOURCE_MAP.md) - cada fichero fuente de la aplicación con una línea sobre lo que hace
-* **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — el contrato de transporte Wi-Fi que esta app habla contra `server.ts` (endpoint por endpoint), por qué todavía no hay ruta Bluetooth, el mecanismo real de descubrimiento de dos vías, y la relación de esta app con el resto del ecosistema.
+* [docs/PUSH_NOTIFICATIONS.md](docs/PUSH_NOTIFICATIONS.md) - qué necesitan las notificaciones push y qué falta
+* **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — las dos capas de la app y los contratos que comparte con los demás clientes.
 * [Base de seguridad del ecosistema](https://github.com/JuanenRac/HYDRA-UMC-DOCS/blob/main/docs/SECURITY_BASELINE.md)
 * [Modelo de amenazas del ecosistema](https://github.com/JuanenRac/HYDRA-UMC-DOCS/blob/main/docs/THREAT_MODEL.md)
 * [Historial de cambios de este repositorio](CHANGELOG.md)

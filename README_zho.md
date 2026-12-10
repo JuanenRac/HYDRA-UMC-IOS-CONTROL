@@ -1,5 +1,5 @@
 <!-- =============================================================================
-HYDRA-UMC-IOS-CONTROL - iOS and iPadOS operator console for a HYDRA-UMC server, written in Flutter
+HYDRA-UMC-IOS-CONTROL - iOS and iPadOS operator console for a HYDRA-UMC server, written in SwiftUI
 Copyright (C) JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 GPL-3.0-or-later - see LICENSE
 ============================================================================= -->
@@ -16,17 +16,17 @@ GPL-3.0-or-later - see LICENSE
 
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
-  <img src="https://img.shields.io/badge/Framework-Flutter-02569B.svg" alt="Framework">
-  <img src="https://img.shields.io/badge/Language-Dart-0175C2.svg" alt="Language">
+  <img src="https://img.shields.io/badge/UI-SwiftUI-0D96F6.svg" alt="UI">
+  <img src="https://img.shields.io/badge/Language-Swift-F05138.svg" alt="Language">
   <img src="https://img.shields.io/badge/Platform-iOS-000000.svg" alt="Platform">
-  <img src="https://img.shields.io/badge/Tests-723%20passing-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-211%20passing-2ea44f.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.3.9-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-functional-0F6CBD.svg" alt="Maturity">
 </p>
 
 ---
 
-一款跨平台的 Flutter 应用（Dart），通过 Wi-Fi 控制 [HYDRA-UMC](https://github.com/JuanenRac/HYDRA-UMC) 平台上的机器人，使用与 [HYDRA-UMC SUITE](https://github.com/JuanenRac/HYDRA-UMC-SUITE) 和 [HYDRA-UMC-ANDROID-CONTROL](https://github.com/JuanenRac/HYDRA-UMC-ANDROID-CONTROL) 完全相同的 [`REMOTE_API.md`](https://github.com/JuanenRac/HYDRA-UMC-SERVER/blob/main/docs/REMOTE_API.md) 契约——针对运行中的 [HYDRA-UMC-SERVER](https://github.com/JuanenRac/HYDRA-UMC-SERVER) 实例（从 HYDRA-UMC STUDIO 自身进程中拆分出来的无头式后端——STUDIO 现在是它的一个纯前端客户端，与本应用一样）进行发现、登录、原子化的逐机器人指令,以及实时 WebSocket 同步。
+一款用 SwiftUI 编写的 iPhone 和 iPad 应用，通过运行中的 [HYDRA-UMC-SERVER](https://github.com/JuanenRac/HYDRA-UMC-SERVER) 经 Wi-Fi 控制 [HYDRA-UMC](https://github.com/JuanenRac/HYDRA-UMC) 平台的机器人，使用与其他客户端相同的 [`REMOTE_API.md`](https://github.com/JuanenRac/HYDRA-UMC-SERVER/blob/main/docs/REMOTE_API.md) 协议。
 
 > **安全与安防现状:**本生态系统不是经认证的安全系统。目前尚无硬件 E-STOP 通路,没有由固件强制执行的限位或联锁,也没有经过验证的运动指令;固件映像使用 CRC-32 和 Ed25519 签名校验,发布构建会拒绝已公开的开发密钥(中继之后的 URTC 引导程序不再使用共享密钥:主板用公钥表校验 Ed25519 记录,扩展板只有在主板确认了该确切映像之后才会安装它);TLS 与双向 TLS 均为可选项,默认关闭;自制电路板尚未组装或测试。在依赖此处任何说法来保障人身安全之前,请先阅读[安全基线](https://github.com/JuanenRac/HYDRA-UMC-DOCS/blob/main/docs/SECURITY_BASELINE.md)和[威胁模型](https://github.com/JuanenRac/HYDRA-UMC-DOCS/blob/main/docs/THREAT_MODEL.md)。
 
@@ -38,12 +38,12 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | 版本 | `0.3.9` |
 | 成熟度 | 可用 |
-| 测试 | 723 (`flutter test`) |
-| 技术栈 | Flutter 3.x / Dart |
+| 测试 | 211 (`swift test --package-path swiftui`) |
+| 技术栈 | Swift 5.9 / SwiftUI |
 | 目标 | iPhone 或 iPad |
 | 真实硬件 | 仅模拟：使用模拟器、替身或仿真测试；此版本没有在真实硬件上运行的记录 |
 
-**跳转：** [概述](#-概述) · [架构](#-架构) · [功能](#-功能) · [安全与防护](#-安全与防护) · [接口](#-接口) · [配置](#-配置) · [快速开始](#-快速开始) · [测试](#-测试) · [故障排除](#-故障排除) · [仓库结构](#-仓库结构) · [相关项目](#-相关项目)
+**跳转：** [概述](#-概述) · [架构](#-架构) · [功能](#-功能) · [安全与防护](#-安全与防护) · [接口](#-接口) · [快速开始](#-快速开始) · [测试](#-测试) · [故障排除](#-故障排除) · [仓库结构](#-仓库结构) · [相关项目](#-相关项目)
 
 ## 🚦 项目状态
 
@@ -54,23 +54,22 @@ GPL-3.0-or-later - see LICENSE
 | 领域 | 状态 | 在这里的含义 |
 |---|---|---|
 | 软件 | 🟡 | 主要用途可用；本 README 中的诚实性检查列出了仍然缺少的内容 |
-| 测试 | 🟢 | 723 项自动测试，每次变更都会运行 |
+| 测试 | 🟡 | 已记录 211 项自动测试；确切数量，或每次变更都运行它们的工作流，尚未确认 |
 | 真实硬件 | 🟠 | 仅模拟：使用模拟器、替身或仿真测试；此版本没有在真实硬件上运行的记录 |
 | 接口与协议 | 🟡 | 提供的路由或消息已有文档，并用客户端测试过；尚未被所有客户端使用 |
 | 集成 | 🟠 | 其消息和路由已对照 SDK 的共享契约检查；尚未与真实设备一起运行 |
 | 安全性 | 🟡 | 访问控制、输入限制或签名已实现并在计算机上测试；项目之外无人审查过 |
-| 部署 | 🟠 | 已作为发布版本公开；在干净机器上安装有文档，但没有记录 |
 | 停止与安全 | 🟠 | 停止路径及其限制已实现并用模拟器测试；从未在真实机器上运行，这也不是经过认证的安全系统 |
 | 语言与无障碍 | 🟡 | 界面及其帮助有八种语言；键盘和屏幕阅读器的使用尚未测试 |
 | 文档 | 🟢 | 八种语言的 README，每次变更都会与清单核对 |
 
 ## 🎯 概述
 
-应用的界面：**登录**（服务器地址、账户、扫描本地网络）、**仪表盘**（每个机器人一张卡片，附实时 LED 和计算模块的健康状态）、**控制**（点动面板、速度、阀门和泵、机器人预约、可先询问确认的 PLAY）、**摄像头**（实时 MJPEG）、**3D 视图**（STUDIO 的真实场景）、**遥测**（终端风格的日志）和**设置**（语言、生物识别锁、开关）。红色的**停止**按钮位于每个标签页的栏中。
+底部栏包括 **主页**（单元状态、机器人、服务器负载）、**控制**（步进与按住点动、速度、阀门和泵、预约、HOME/RESET、作业）、**摄像头**（实时画面）、**提醒**（手机观察到的情况和服务器故障记录）和 **更多**（账户、管理、助手、3D 视图、帮助）。全局 **停止** 按钮显示在所有界面之上。
 
 ## 🧩 在 HYDRA-UMC 中的角色
 
-**HYDRA-UMC-IOS-CONTROL** 是 HYDRA-UMC 面向 iPhone 和 iPad 的操作员控制台。它用 Flutter 编写，因此其逻辑可以在 Windows 上构建、运行和测试；iOS 构建本身仍需要 Mac 上的 Xcode。它在本地网络中找到 HYDRA-UMC-SERVER，登录后显示并移动机器人、查看摄像头和 3D 视图，并可一键全部停止，使用与 SUITE 和 Android 应用相同的远程契约。它不是安全设备。
+**HYDRA-UMC-IOS-CONTROL** 是 HYDRA-UMC 面向 iPhone 和 iPad 的操作员控制台，使用 SwiftUI 编写。它在本地网络中找到 HYDRA-UMC-SERVER，登录后显示并移动机器人，查看摄像头和 3D 视图，一次点击即可全部停止，使用与 SUITE 和 Android 应用相同的远程协议。它不是安全装置。
 
 > **平台：** 本 README 中的 CM5 指的是目前正在运行的试验台；HYDRA-UMC 的目标平台是 NVIDIA Jetson Orin NX 16 GB，这是尚未制造或测试的设计。
 
@@ -80,141 +79,68 @@ GPL-3.0-or-later - see LICENSE
   <img src="images/architecture.svg" alt="HYDRA-UMC-IOS-CONTROL architecture" width="100%">
 </p>
 
-### 为何选择 Flutter，而非原生 Swift
-
-本应用面向 iOS/iPadOS,但它是用 **Flutter** 而非 Swift/SwiftUI 构建的:本仓库的工作环境仅限 Windows,而一个原生 Swift 项目虽然可以在 Windows 上*编写*,但永远无法在其上*编译或运行*（Xcode 和 iOS SDK 仅限 macOS）。Flutter 自身的 Windows 桌面目标让本应用可以在这台机器上真正地构建、运行和测试——`flutter analyze` 干净通过,`flutter build windows` 成功,`flutter test` 通过,构建出的 `.exe` 能够启动并渲染,没有任何运行时错误——而不是盲目地编写数千行 Swift 代码,在拿到 Mac 之前完全无法验证任何一行。
-
-**这并不能消除苹果自身的限制**——一个真正的 `.ipa` 仍然需要在 Mac 上（或 macOS CI 运行器上）使用 Xcode 来构建和签名;框架的选择并不会改变这一点。Flutter 带来的好处是,能够在这台机器上今天就验证本应用自身逻辑（网络、状态、界面）的每一行代码,并在日后无需重写就能将完全相同的代码库发布到 iOS。
-
 ## ✨ 功能
 
-- **登录**（`lib/ui/login_screen.dart`、`lib/state/robot_view_model.dart`）—— 可编辑的服务器 IP/端口和操作员凭据字段，加上 `POST /api/login`；不会预填账户或密码。生产服务器必须为首个管理员显式配置引导凭据；可在浏览器界面的 Config > Users 中创建额外的低权限“操作员”账户。会话令牌保存在 iOS 钥匙串（`flutter_secure_storage`）中并在多次启动之间保持；主机和端口则保存在 `shared_preferences`。“扫描本地网络”按钮（`lib/network/discovery.dart`）无需用户预先知道 IP 即可找到服务器。
-- **网络发现**（`lib/network/discovery.dart`）—— 从同一个“扫描本地网络”面板同时运行两条独立路径：真实的 mDNS/Bonjour（`discoverMdns()`，通过 `multicast_dns` 包查询 `server.ts` 发布的 `_hydra._tcp.local` 服务——本应用是本生态系统 3 个远程客户端中第一个加入该能力的）,以及针对本设备自身真实本地子网的并发暴力扫描 `GET /api/hydra-info`（`scanSubnets()`，该子网通过 `dart:io` 的 `NetworkInterface.list()` 推导,而非单一的硬编码猜测,因为手机的局域网同样可能是 `192.168.0.x` 或 `10.x.x.x`,而不一定是 `192.168.1.x`,仅当接口枚举本身返回为空时才回退到 `192.168.1.x`）。在未获得相应权限的 iOS 构建上，mDNS 静默失败是预期行为（Apple 的 Multicast Networking 权限并非普通 `flutter build ios` 就能获得）——无论如何，子网扫描都会独立继续工作。
-- **生物识别登录锁**（`lib/network/biometric_helper.dart`、`lib/ui/biometric_gate_screen.dart`）—— 通过 `package:local_auth` 实现的 Face ID/Touch ID/Windows Hello，`Settings` 中的一个可选开关，用于在启动时保护已保存有效会话的恢复过程（本应用从不保存明文密码，只保存令牌——相较 HYDRA-UMC-ANDROID-CONTROL 自身的密码重填设计，针对这一差异做了适配）。
-- **原子化指令同步**（`lib/state/robot_view_model.dart` 自身的 `_sendAtomicCommand()`）—— 每一次写入（播放/暂停/停止/点动/阀门/泵/速度/视觉）都使用真实的 `POST /api/robot/:id/command` 端点,发送一个小型的定向负载,而非覆盖整棵设置树,并对需要它的 5 种指令进行正确的合并机器人（`combinedWith`）传播。
-- **实时 WebSocket 同步**（`lib/network/hydra_websocket.dart`）—— 以 `hydra.bearer` 子协议发送令牌，从不放入连接 URL（`server.ts` 默认拒绝 `/ws?token=`），同时处理 `"settings"` 和 `"delta"` 两种广播类型,断线后自动重连。
-- **仪表盘**（`lib/ui/dashboard_screen.dart`）—— 每机器人卡片,通过 `Provider` 自身的 `ChangeNotifier` 实时响应,LED 惯例（绿色脉冲=活动,红色常亮=非活动）,以及合并机器人显示（仅在从属方一侧显示,按 id 解析）,与 HYDRA-UMC-STUDIO 自身的仪表盘概览一致。
-- **手动控制**（`lib/ui/control_screen.dart`、`lib/ui/widgets/joystick_pad.dart`）—— 点动方向键（带/不带 XY 工作台目标）、速度/加速度滑块、阀门/泵开关,以及全局 **STOP**（`lib/ui/widgets/stop_all.dart`）：只需轻触一次，无需长按也无需确认，即可停止所有机器人（`POST /api/stop-all`），并固定显示在每个标签页（包括控制标签页）的顶部栏中。结果按机器人逐个显示（有机器人失败或停止未保存时给出警告，被其他账户预约的机器人会被标出），网络错误会重试一次，超出请求限制或没有该路由的服务器则改用逐个机器人停止，若无人应答，则会一直显示“STOP 未确认”横幅，直到之后的某次 STOP 得到应答。圆形的单机器人停止按钮保留长按保护。
-- **预留与安全限值**（`lib/ui/widgets/access_panel.dart`、`lib/models/access.dart`、`lib/network/hydra_api_client.dart`、`lib/state/robot_view_model.dart`）- Control 屏幕显示谁持有所选机器人（无人、本手机、同一账户的另一台设备，或其他账户），提供**预留**和**释放**，并列出服务器上的所有预留（`GET /api/claims`）。设备为每次安装保存一个控制器 ID，并在每次预留、释放、点动解锁和指令中发送（请求体和 `X-Controller-Id` 头），因此预留属于账户和这台设备，而不是整个账户。服务器的拒绝会被区分：被其他账户预留、被你的账户在另一台设备或窗口预留、需要控制器 ID、点动未解锁。机器人型号的限值从 `GET /api/safety-limits` 读取：超过限值的点动步长不会发送，并显示服务器的警告。当管理员要求时，必须先按**解锁点动**（带倒计时），摇杆才会移动机器人；解锁会自动结束，也会在按下 STOP 或释放时结束。预留是可选的：没人预留的机器人照常控制。 仅**管理员**会在他人持有的机器人上看到 **接管控制** 按钮；点击后先要求确认，然后以 `force: true` 预约该机器人（服务器只接受管理员的此请求，并会再次检查角色）。 写入是有条件的:每次写入都带有此应用最后看到的机器人修订号(`If-Match`,`lib/models/contract_v2.dart`),如果期间有其他人修改了机器人,服务器返回 412,不会应用任何内容,机器人会被重新读取并给出提示(标准模式检查预约、工作台和一次性命令;严格模式检查除 STOP 外的全部命令;关闭则不检查;该选项位于预约列表中;STOP 永远不检查)。XY 工作台的点动是一条原子的 `table` 命令(较旧的服务器会收到它能理解的点动),服务器通过 WebSocket 推送预约,因此在推送到达期间 Control 屏幕不再轮询,管理员可以读取审计记录(`lib/ui/widgets/audit_dialog.dart`),其 SHA-256 链由服务器和设备各校验一次,并可将各行以 `.jsonl` 复制。
-- **可选开关** - 两个开关，默认均为关闭：*显示已保存数据时禁止发送指令*（设置）会在屏幕显示的是机器人状态的已保存副本而非实时状态时，拦截除停止以外的所有指令；*不扫描移动数据网络和VPN*（登录界面）会在子网扫描中排除这些网络接口。点动方向键按钮至少 44 pt，VoiceOver 会读出其轴和方向；应用处于后台时，摄像头画面会被关闭。
-- **PLAY 之前先确认** - 默认开启,可在设置中关闭:开始轨迹之前,应用会显示机器人、已记录的点、速度以及预留者(被他人预留的机器人会提示服务器将拒绝该命令)。已在播放的机器人不会再次询问。该选择会被保存。
-- **谁在连接服务器：** 访问面板中的“连接”按钮会打开一个简单列表，列出服务器见过的应用（类型、用户、版本、本地网络或外部、当前打开的会话、成功或被拒绝的登录、多久以前），以及最近的登录、被拒绝的登录、登出和已结束的会话，数据来自服务器的连接路由。管理员能看到全部条目，其他账号只能看到自己的；两个列表都不含密码或令牌，只有在告知服务器保存地址时才会显示地址。服务器太旧而无法提供时，应用会明确说明。
-- **设置中的服务器访问选项（仅管理员）：** 设置中的一个条目会打开九个从服务器配置读取的开关：无需登录的健康检查路由、全局停止的通告、在连接历史中保留每个客户端的地址、无需票据的摄像头画面、WebSocket 地址中的令牌、遮蔽日志中的机密、语音确认的签名、通过环境交给进程的 IP 摄像头密码，以及新安装自动开启 TLS。每个开关都显示其值的来源（默认、从界面保存，或由服务器环境固定并因此被锁定），只发送发生变化的部分，凡是降低保护的更改都会先询问，服务器不提供的选项不会显示。
-- **蓝牙 LE（GATT）**(`lib/network/hydra_ble_client.dart`, `lib/network/ble_contract.dart`, `lib/network/ble_gatt_fbp.dart`)- 遵循有文档约定的真实 GATT 客户端：按 HYDRA 服务过滤的扫描、协商 MTU 的连接、服务检查、通知、双向分帧消息、一次只写一条、等待时间递增的自动重连、iOS 的蓝牙权限，以及每种失败都用用户语言给出的清晰提示。**目前还没有任何 HYDRA-UMC 设备实现外设一侧：** 客户端只针对模拟的 GATT 做过测试，蓝牙链路从未在 iPhone 上运行过，机器人命令也不通过蓝牙发送。
-- **推送通知**(`lib/network/push_bridge.dart`、`ios/Runner/AppDelegate.swift`、`lib/state/robot_view_model.dart`)- 设置中的开关,用户打开之前保持关闭:应用请求权限,从系统获取设备令牌,并连同应用语言一起登记到服务器(`POST /api/push/devices`);之后在作业完成或发出全局停止时,服务器通过 Apple 推送服务通知这部手机;关闭开关或退出登录时,令牌会从服务器移除。服务器默认关闭推送。已针对模拟系统和本地服务器构建并测试;没有任何通知到达真实的 iPhone,因为那需要服务器文档中说明的 Apple 开发者账户。
-- **从应用外触发全局停止**(`ios/Runner/GlobalStopShortcut.swift`、`lib/network/shortcut_bridge.dart`、`lib/state/robot_view_model.dart`)- 面向快捷指令应用、Siri、Spotlight 和操作按钮的快捷指令,以及应用图标上的快速操作,支持八种语言。它们会打开应用,并执行与 STOP 按钮完全相同的全局停止(使用本人会话的 `POST /api/stop-all`,以及逐台机器人的回退),因此契约和令牌的处理方式相同;请求最多等待会话一分钟,之后即被丢弃,所以很久以前发出的停止绝不会在之后触发。已在 CI 中构建,从未在 iPhone 上运行。
-- **摄像头**（`lib/ui/camera_screen.dart`、`lib/ui/widgets/mjpeg_view.dart`）—— 一个小型的手写 MJPEG 流解析器（无第三方包）,一个明确的“摄像头已禁用”状态（而非静默显示空白画面）,以及一个可直接从服务器打开/关闭机器人视觉系统的开关（`server.ts` 的 `"vision"` 原子指令）。
-- **3D 视图**（`lib/ui/three_d_screen.dart`）—— 通过 WebView 嵌入 HYDRA-UMC-STUDIO 自身的实时 3D 视口（`?hideUI=true&robotId=#token=`）,与 Android 应用的方式相同,原因也相同（免费获得真实的、当前正在使用的 3D 场景）。在 `webview_flutter` 不支持的平台（本仓库用于构建验证的 Windows 桌面目标）上,会回退到一个诚实的占位符。
-- **系统指标**（`lib/state/robot_view_model.dart`）—— 每 5 秒轮询一次 `GET /api/system/metrics`,与其他 2 个客户端的节奏相同,显示在仪表盘中。
-- **8 语言界面**（`lib/l10n/`，标准的 `flutter gen-l10n` 流程）—— 英语、西班牙语、法语、德语、意大利语、日语和中文，与本生态系统的其他客户端保持一致。`设置 > 语言` 中的持久化设置默认跟随系统语言；`RobotViewModel.lastError` 现在是带类型的 `HydraError`，而不是预先格式化好的英文文本，因此业务逻辑层的错误提示（登录/连接/指令失败）也能正确本地化，而不只是界面上的静态文本。
-- **离线状态缓存**（`lib/network/state_cache.dart`）—— 最后一次已知的设置树会连同真实的保存时刻一起持久化到磁盘（1 秒防抖），这样在真正的 `connect()` 往返请求仍在进行时，仪表盘/控制界面会立即显示真实（即使可能已过时）的机器人数据，而不是空白状态。只要这种情况还成立，一个真实可见的提示条(而不是默默猜测)就会显示"正在显示 HH:mm 的缓存数据"。一旦真正的数据获取成功，就会被替换。
-- **遥测**（`lib/ui/telemetry_screen.dart`）—— 一个终端风格、最新在前的日志，记录真实的连接/登录/指令生命周期事件，最多保留 50 条，并提供清除日志的操作——与 HYDRA-UMC-ANDROID-CONTROL 自身的遥测标签页相同的"Matrix 绿"配色约定。
-- **应用内语音助手**（`lib/ui/voice_assistant_dialog.dart`）—— 应用栏中的麦克风图标会打开一个对话框，可输入问题或指令,通过与 HYDRA-UMC-ANDROID-CONTROL 自身应用内语音按钮及其手表中继相同的真实 `POST /api/voice/turn` 路由发送给 `HYDRA-UMC-VOICE-UI`。可选的语音输入（设置中的开关，默认关闭）用 iOS 的 Speech 框架把您说的话写入文本框，除非您允许使用 Apple 的在线识别，否则在 iPhone 本机完成；文本绝不会自动发送，发往服务器的只有文本，绝不是音频。回复绝不会直接发出机器人指令。
-- **生态系统标签页、连接诊断和应用之外的显示**（`lib/ui/ecosystem_tab.dart`、`lib/ui/connection_diagnostics_dialog.dart`、`lib/state/external_surfaces.dart`）—— 遥测界面有一个生态系统标签页（服务器找到的项目清单，仅为声明了服务的项目显示指示灯）；设置中可打开连接诊断（协议、证书的信任方式、版本、几次读取 `GET /api/hydra-info` 的延迟、链路等级，以及不含密码或令牌的可复制报告）；三个默认全部关闭的开关可启用本地通知（任务完成、机器人离线或进入安全模式、连接中断）、显示正在运行轨迹进度的实时活动，以及向已配对的 Apple Watch 发送状态并接受 STOP 请求。Swift 部分以及实时活动和手表应用的源码（`ios/HydraLiveActivity`、`ios/HydraWatch`）已编写，但尚未在 Xcode 中编译，也未在 iPhone 或手表上试过，这两个扩展还需要在 Xcode 中创建各自的 target。
-- **命令通道与预约维护**（`lib/state/robot_command_repository.dart`、`lib/models/robot_command_contract.dart`、`lib/models/access.dart`）- 与 HYDRA-UMC-ANDROID-CONTROL 相同的划分：视图模型之外的一个仓库保存每台机器人的修订号，无人应答时重发停止命令，对旧服务器把 `table` 移动改为点动发送，统计传输中的点动，合并连续命令并测量每次应答；命令名称和上限由 `tools/gen_command_contract.py` 从 `docs/robot_command_contract.json`（与 Android 文件完全相同的副本）生成，并由校验检查。控制界面打开期间，本设备持有的预约会在到期前不久重新申请，长时间操作不会丢失机器人；退出登录时释放本设备持有的预约。每隔几秒读取一次的服务器负载只会重绘显示它的那一条，而不是每个界面。测试中针对模拟服务器构建；未在 iPhone 上运行。
-- **回零/复位 HOME/RESET**（`lib/ui/control_screen.dart`, `lib/util/home_reset.dart`, `lib/state/robot_view_model.dart`）- 通过服务器的 `reset` 命令将所选机器人移到零位的按钮。默认关闭：在“设置”中用开关打开，选择会被保存。在发送任何内容之前，需要在时限内按顺序确认两次。机器人正在运行轨迹、处于安全模式、离线或没有位置时，正在发送 STOP 或 STOP 未确认时，点动正在发送时，需要启用点动而未启用时，以及会话既不是操作员也不是管理员时，都会被拒绝并给出专门的提示（角色由服务器再次判定）。命令与点动一样带有递增编号；不认识 `reset` 的服务器会被识别并记住。默认值、确认步数和时限读取自 `docs/robot_command_contract.json`。已针对本地模拟服务器测试：不涉及任何机器人。
-- **连续点动、链路状态、链接配对、手表警报和 Work 选择器**（`lib/util/dead_man_jog.dart`、`lib/network/dead_man_jog_runner.dart`、`lib/state/dead_man_jog_controller.dart`、`lib/util/pairing_link.dart`、`lib/util/watch_alerts.dart`、`lib/util/watch_relay.dart`、`lib/util/work_files.dart`）- 与 Android 应用相同，所有数值都读取自 `docs/robot_command_contract.json`。**连续点动**（设置中的开关，默认关闭）在按住按钮期间移动一个轴：`jogStart`、每 100 毫秒一次心跳和 `jogStop`；松开时、按下停止时、离开屏幕时、连接断开时、两次心跳失败后、30 秒后、链路不佳时或服务器拒绝心跳时，轴都会停止（以与停止相同的紧急程度发送并重试）。**链路指示器**（默认开启）显示服务器响应的快慢，第二个开关（默认开启）在链路缓慢或丢失时阻止连续点动。**链接配对**（默认关闭）读取 `hydra-umc://pair?host=..&port=..&fp=..&name=..`，可由手机相机打开，或粘贴在登录界面或设置中，进行严格验证，显示读取的内容，并在保存任何内容之前先询问；没有证书指纹的链接一律被拒绝；带有指纹时，应用要求 TLS 并固定该证书。**发给 Apple Watch 的警报**（连接丢失或恢复、机器人离线或进入安全模式、停止未确认或已确认）受到限流，并且还需要 Apple Watch 选项；操作员在场和语音指令两步确认的转发默认关闭，等待服务器尚未提供的端点。**Work 选择器**列出机器人文件夹中的作业文件，并在像服务器一样检查其点之后用 `trajectory` 命令加载其中一个；它从不启动回放。在没有 Mac 的情况下编写：**未在 Xcode 中编译，也未在 iPhone 或手表上试过**；逻辑在 Dart VM 上用假的时钟、服务器和桥接进行测试。
-- **两步登录**（`lib/ui/totp_screen.dart`、`lib/state/totp_flow.dart`、`lib/util/totp_rules.dart`、`lib/network/totp_api.dart`）- **设置 → 两步登录** 为已登录账户开启第二重验证（先输入密码，再得到用于验证器应用的密钥，然后输入第一个验证码；密钥可复制后粘贴到应用中）；一次性恢复码只显示一次，并说明还剩多少个（两个或更少时给出警告），可生成新的一组（旧的随即失效），并用密码和一个验证码关闭第二重验证。当服务器表明账户启用了第二重验证时，登录表单会要求输入应用验证码或恢复码，并把错误验证码和错误次数过多后的等待与密码错误区分开来。密钥和验证码在用户要求查看之前保持隐藏，绝不写入日志、存储或界面的保存状态，步骤结束即丢弃，应用离开前台时会再次隐藏。步骤、状态和文字与 Android 应用相同，只有一处系统差异：Flutter 无法让界面不出现在截图中，也无法把剪贴板标记为敏感，因此这里没有截图开关。
+- **登录**：两步验证、已保存的服务器、局域网搜索（Bonjour 和子网扫描），以及通过链接或二维码配对（默认关闭）。仅勾选“记住我”时会话才存入钥匙串。
+- **全局停止**：一次点击、无需确认、停止所有机器人，显示在提示框和面板之上。
+- **控制**：PLAY（先询问）、暂停、停止和安全模式、预约与接管、步进点动和带失能保护的按住点动、两步 HOME/RESET、速度、阀门、泵和作业。
+- 通过 WebSocket 的**实时状态**，手机保存最后状态的副本，每个页面都会标明这是已保存数据。
+- **摄像头、提醒和 3D 视图**：每台机器人的实时画面、保存在手机上的通知列表、服务器的故障记录和电路板状态，以及服务器的 3D 视图。
+- **账户与管理**：两步验证、服务器访问选项和安全限值、审计记录、连接来源、生态系统、支持可选听写的文字助手。
+- **通知（默认关闭）**：服务器推送通知、作业完成时的本地通知和新版本提示。
+- 按界面和级别提供的**帮助**，以及可分享的诊断报告。八种语言。
 
 ## 🔒 安全与防护
 
 | 威胁 | 防御 | 位置 |
 |---|---|---|
-| 从手机窃取的令牌 | 令牌、用户名和刷新令牌用 `flutter_secure_storage`（iOS 钥匙串）保存；只有主机、端口和偏好设置进入 `shared_preferences`；应用从不保存明文密码 | `network/auth_prefs.dart` |
-| 保存的状态副本中的凭据 | 写入磁盘的最后状态副本会在任何层级去掉 `ipUsername` 和 `ipPassword` 键，并在登出时清除 | `network/state_cache.dart` |
-| 日志或 WebSocket 地址中的令牌 | 令牌放在 WebSocket 的 `hydra.bearer` 子协议中，从不放在地址里；内嵌的 3D 视图通过地址片段（`#token=`）获得它，该片段不会发送给服务器；有测试检查这两点 | `network/hydra_websocket.dart`, `util/viewer_url.dart` |
-| 拿着已解锁手机的人 | 可选的生物识别锁（Face ID、Touch ID）控制启动时恢复已保存的会话；应用在后台时会关闭摄像头画面 | `network/biometric_helper.dart`, `ui/biometric_gate_screen.dart` |
-| 被两个人同时移动的机器人、误按的 PLAY，或没有送达的停止 | 机器人在点动前先预约，屏幕会说明谁持有它；PLAY 默认先询问，并显示机器人、其点位、速度和预约者；全局停止重试一次，回退为逐个机器人停止，若无人应答则保持“停止未确认”横幅 | `models/access.dart`, `util/play_confirmation.dart`, `ui/widgets/stop_all.dart` |
+| 手机上的会话被窃取 | 仅在勾选“记住我”时将会话存入钥匙串；从不保存密码 | `Storage.swift` |
+| 冒充的服务器 | 优先 HTTPS，仅在允许时使用明文 HTTP，并按服务器保存证书指纹 | `Tls.swift` |
+| 停止指令未送达 | 一次点击无需确认且从不禁用；未收到应答时应用提示停止未确认 | `Stop.swift` |
 
-**它绝不做的事：** 替代物理紧急停止。默认情况下，它与手机以外的服务器只用 HTTPS 通信：除非在安全设置中允许，否则明文 HTTP 处于关闭状态（本地网络之外的服务器还需要第二个开关），并可选择固定证书。停止是服务器的软件停止。
+**它绝不做的事：** 取代物理急停。该停止按钮是服务器的软件停止。
 
 ## 🔌 接口
 
 | 主题或路由 | 内容 |
 |---|---|
-| `POST /api/login`, `/api/logout`, `/api/refresh` | 登录、登出并续期会话 |
-| `GET /api/hydra-info` | 识别真正的服务器；子网扫描和手动地址都使用它，并会通过 HTTPS 重试一次 |
-| `GET /api/settings`, `/api/system/metrics`, `/api/safety-limits`, `/api/claims` | 机器人状态、计算模块（每 5 秒）、每种型号的安全限制和预约 |
-| `POST /api/robot/{id}/command`, `/claim`, `/release`, jog arming | 针对单个机器人的小命令、它的预约和点动的武装，并按机器人修订版进行条件写入 |
-| `POST /api/stop-all` | 全局停止：所有机器人，逐个机器人应答 |
-| `GET /api/audit`, `POST /api/voice/turn`, `GET /api/camera/{id}/stream` | 审计记录（管理员，带自己的 SHA-256 链校验）、键入的语音回合，以及摄像头的 MJPEG 流 |
-| WebSocket `hydra.bearer`, mDNS `_hydra._tcp.local` | 实时状态变化（`settings` 和 `delta` 消息，3 秒起至最多 30 秒的重连，每 20 秒一次 ping）以及服务器的 Bonjour 通告 |
-
-## ⚙️ 配置
-
-应用没有配置文件：一切都在屏幕上设置并保存在设备上。默认值来自代码。
-
-| 变量 | 默认值 | 设置内容 |
-|---|---|---|
-| 设置 > PLAY 前询问 | 开启 | 在轨迹开始前显示机器人、点位、速度和预约者 |
-| 设置 > 在使用已保存数据时阻止命令 | 关闭 | 当屏幕显示的是已保存的状态副本而不是实时状态时，阻止除停止之外的所有命令 |
-| 登录 > 不扫描移动数据或 VPN 网络 | 关闭 | 将这些接口排除在子网扫描之外（每次 32 台主机，除非输入其他端口，否则为 3000 端口） |
-| 设置 > 生物识别锁 | 关闭 | 启动时恢复已保存的会话之前要求 Face ID 或 Touch ID |
-| 设置 > 语言 | 系统语言 | 应用的八种语言之一（`lib/l10n/`），跨启动保留 |
+| `POST /api/login`, `/api/logout`, `/api/refresh` | 登录、登出和续期会话 |
+| `GET /api/hydra-info` | 搜索时识别真实服务器 |
+| `POST /api/robot/{id}/command`, `/claim`, `/release` | 针对单台机器人的指令及其预约 |
+| `POST /api/stop-all` | 全局停止 |
+| WebSocket `/ws`, Bonjour `_hydra._tcp` | 实时状态与服务器发现 |
 
 ## 🚀 快速开始
 
-需要稳定版 Flutter SDK（Dart 3.13 或更高版本）。Windows 可运行逻辑和测试；真正的 iPhone 构建需要 Mac 上的 Xcode。
+需要装有 Xcode 和 XcodeGen（`brew install xcodegen`）的 Mac。该应用尚未在真实 iPhone 上运行过。
 
 ```bash
-flutter pub get                  # downloads the packages
-flutter test                     # runs the unit tests on this machine
-./build-test.sh                  # non-mutating build check (build-test.bat on Windows)
-flutter build ios --no-codesign  # a real iOS build; only on a Mac with Xcode
+swift test --package-path swiftui  # runs the unit tests of the rules (a Mac)
+cd swiftui && xcodegen generate    # makes the Xcode project from project.yml
+./build.sh                         # builds the app for the iPhone simulator, unsigned
+./build-test.sh                    # non-mutating check (build-test.bat on Windows)
 ```
-
-**没有 Apple Developer 账号的 iPhone：** 手动工作流 *iOS unsigned build*（Actions > Run workflow）会为模拟器构建 Flutter 应用，并打包一个未签名的 IPA；两者都作为构件保留，其 SHA-256 显示在运行摘要中。下载 IPA，核对校验和，再用自己的 Apple ID 在 AltStore 或 Sideloadly 中自行签名（My Apps > + > 该 IPA）：签名有效期 7 天，可在同一工具中续期，以这种方式签名的版本不支持推送通知。以上内容尚未在真实 iPhone 上运行过。
 
 ## 🧪 测试
 
-运行 `flutter test` 会执行 723 个自动测试。 不需要硬件，也不需要这台机器以外的任何东西。
+运行 `swift test --package-path swiftui` 会执行 211 个自动测试。 不需要硬件，也不需要这台机器以外的任何东西。
 
 CI 运行 `HYDRA_UMC_CI=1 python tools/ci_validate.py`，检查清单、文档、八个 README 和图片。
 
 ## 🏗️ 构建与发布
 
-需要 [Flutter SDK](https://docs.flutter.dev/get-started/install)（stable 渠道）。本仓库基于 Flutter 3.47.0 构建/验证。本仓库中只配置了 `windows/` 和 `ios/` 两个平台（没有 `android/`、`linux/`、`web/` 或 `macos/` 文件夹）——Windows 的存在是为了让本应用自身的逻辑能够在没有 Mac 的情况下构建和运行;iOS 才是真正的目标平台。
+Xcode 工程由 XcodeGen 根据 `swiftui/project.yml` 生成；业务规则位于 Swift 包 `HydraCore` 中。在 Mac 上，`./build.sh` 不签名地为模拟器构建应用；手动工作流 *iOS unsigned build* 还会打包未签名的 IPA，可用自己的 Apple ID 签名。
 
-### 构建脚本
+### 版本
 
-```bash
-./build.sh     # Git Bash / WSL —— flutter pub get + flutter build windows
-build.bat      # cmd.exe / PowerShell —— flutter pub get + flutter build windows
-```
-
-两者都会生成 `build/windows/x64/runner/Release/hydra_umc_control.exe`,并且都不会更改应用的版本号——见下文[版本管理](#版本管理)。
-
-### 手动构建
-
-```bash
-flutter pub get
-flutter analyze          # 静态分析——无需编译器
-flutter test             # 组件测试
-dart run tool/bump_version.dart  # 递增版本号，与 build.sh/build.bat 所做的相同
-flutter build windows    # 生成 build/windows/x64/runner/Release/hydra_umc_control.exe
-flutter run -d windows   # 或在 Mac 上使用 -d <ios-device-id>
-```
-
-**构建真正的 iOS `.ipa`** 需要在 macOS 上使用 Xcode——在该机器上运行：`flutter build ipa`（或直接在 Xcode 中打开 `ios/Runner.xcworkspace`）。这无法在 Windows 上完成；见上文“为何选择 Flutter，而非原生 Swift”。
-
-### 版本管理
-
-本仓库遵循生态系统统一的策略：构建绝不会更改版本号。显式的 `bump` 命令（`python tools/hydra_project_tool.py bump`）会运行 `tool/bump_version.dart`，并应用：
-
-- **构建号**（`+` 之后的部分）：一个纯粹的单调计数器,每次 bump +1,不进位。
-
-同一个脚本会重新生成 `lib/app_version.dart`（这是生成的文件,不是手工编辑的——一个普通的 `const` 文件,而非像 `package_info_plus` 那样引入新的运行时依赖）,应用在运行时读取它,以在 **Settings** 界面显示自身版本。完整版本历史见 [CHANGELOG.md](CHANGELOG.md)。
+构建从不改变版本。`python3 tools/hydra_project_tool.py bump` 会同时提升 `swiftui/project.yml` 和清单中的版本。见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 🩺 故障排除
 
 | 你看到 | 原因 | 处理 |
 |---|---|---|
-| “会话未获授权，请重新登录” | 服务器拒绝了令牌（WebSocket 以代码 1008 关闭）或令牌已过期 | 重新登录 |
-| “服务器未确认停止” | 全局停止在其较短的时限内没有任何应答，或服务器无法保存停止状态 | 再按一次；若横幅仍在，请使用物理紧急停止 |
-| 机器人被其他账户或你在另一台设备上的账户预约了 | 预约属于账户和设备（每次安装一个控制器 ID） | 使用那台设备，或在那里释放预约 |
-| “正在显示 HH:mm 保存的数据” | 服务器不可达，屏幕显示的是最后状态的已保存副本；开启“在使用已保存数据时阻止命令”后，除停止外的所有命令都会被阻止 | 检查服务器和 Wi-Fi；连接恢复后屏幕会自动恢复实时 |
-| “点动被拒绝：步长超过限制” | 步长超过服务器为该机器人型号设置的限制（`GET /api/safety-limits`） | 使用较小的步长；没有发送任何内容 |
-| “扫描本地网络”找不到服务器 | 在真实 iPhone 上，Bonjour 需要普通构建不具备的授权，而且扫描可能会跳过移动数据和 VPN 网络 | 连接到与服务器相同的 Wi-Fi，或手动输入其地址和端口 |
+| 搜索不到服务器 | 手机在其他网络，或拒绝了本地网络权限 | 连接同一 Wi-Fi，在 iOS 设置中允许，或手动输入地址 |
+| “停止未确认” | 全局停止未收到任何应答 | 再按一次；若仍如此，请使用物理急停 |
 
 ## 📂 仓库结构
 
@@ -227,37 +153,33 @@ flutter run -d windows   # 或在 Mac 上使用 -d <ios-device-id>
 
 ```text
 HYDRA-UMC-IOS-CONTROL/
-├── lib/                                                              源代码
-│   ├── main.dart                                                     应用入口点，ChangeNotifierProvider + 登录门禁
-│   ├── app_version.dart                                              生成文件——由 bump_manifest_version.py 重新生成，请勿手动编辑
-│   ├── models/                                                       数据模型和纯规则
-│   ├── network/                                                      REST 客户端、WebSocket 和发现
-│   ├── state/                                                        每个界面监听的状态
-│   ├── l10n/                                                         真实生成的本地化文件（8 种语言）——见仓库根目录的 l10n.yaml
-│   ├── util/                                                         没有独立界面的辅助模块
-│   └── ui/                                                           界面和控件
-├── swiftui/                                                          SwiftUI 原生应用，与 Flutter 应用并行开发中
-├── ios/                                                              Xcode 项目（仅可在 macOS 上构建）
-├── windows/                                                          Windows 桌面目标——无需 Mac 即可进行构建验证
-├── tools/                                                            项目工具和 CI 检查
-├── test/                                                             逻辑的单元测试
-├── images/                                                           横幅和 README 的图片
-├── .github/                                                          CI 工作流和 Issue 模板
-├── build.bat / build.sh                                              先 flutter pub get，再 flutter build windows；从不改变版本
-├── docs/ARCHITECTURE.md                                              项目架构
-├── pubspec.yaml / pubspec.lock / l10n.yaml / analysis_options.yaml   Flutter 包的定义及其锁定版本、l10n 生成器设置和 lint 规则
-├── CHANGELOG.md                                                      每个版本的变更
-├── build-test.sh                                                     不修改内容的构建检查
-├── bump_manifest_version.py                                          同步清单版本
-├── hydra-umc.project.json                                            清单：版本、成熟度、系列
-└── test.sh                                                           不修改内容的构建检查（flutter test 运行单元测试）
+├── swiftui/                   应用（SwiftUI）
+│   ├── Sources/               不含界面的规则
+│   ├── App/                   界面与停止按钮
+│   ├── Tests/                 单元与界面测试
+│   ├── bench/                 测试用模拟服务器
+│   ├── Extensions/            实时活动和手表应用的源码，尚未纳入构建
+│   ├── project.yml            Xcode 工程
+│   └── Package.swift          HydraCore 包
+├── tools/                     项目工具和 CI 检查
+├── test/                      服务器应答数据
+├── images/                    横幅和 README 的图片
+├── .github/                   CI 工作流和 Issue 模板
+├── build.bat / build.sh       构建应用（Mac）
+├── docs/ARCHITECTURE.md       项目架构
+├── CHANGELOG.md               每个版本的变更
+├── build-test.sh              不修改内容的构建检查
+├── bump_manifest_version.py   同步清单版本
+├── hydra-umc.project.json     清单：版本、成熟度、系列
+├── test.sh                    不做修改的检查
+└── bump_version.py            提升版本号
 ```
 
 </details>
 
 ## 🗺️ 路线图与已知限制
 
-CI 中没有 iPhone 或 iPad 的构建：`flutter build ios` 需要 Mac 上的 Xcode，所以该应用只在 Windows 上运行和测试过。Bonjour 发现需要普通构建不具备的授权，因此在真实 iPhone 上由子网扫描找到服务器。Swift 部分（语音输入、本地通知、实时活动、与 Apple Watch 的连接）已编写，但从未在 Xcode 中编译，也从未在 iPhone 或手表上运行过；实时活动和手表应用在等待 Xcode 中的 target。
+该应用仅在单元测试和 iPhone 模拟器上运行过，从未在真实 iPhone 或 iPad 上运行。旧应用中的一些功能本应用尚未具备：实时活动和 Apple Watch 应用（源码在 `swiftui/Extensions`，没有任何目标构建它们），以及全局停止的 Siri 快捷指令。
 
 ## 🌍 语言
 
@@ -360,8 +282,9 @@ CI 中没有 iPhone 或 iPad 的构建：`flutter build ios` 需要 Mac 上的 X
 
 更多阅读：
 
-* [docs/SOURCE_MAP.md](docs/SOURCE_MAP.md) - 应用的每个源文件及一行说明
-* **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** —— 本应用与 `server.ts` 之间的 Wi-Fi 传输契约（逐个端点说明）、为何目前仍没有蓝牙路径、真实的双路径发现机制，以及本应用与生态系统其余部分的关系。
+* [docs/SOURCE_MAP.md](docs/SOURCE_MAP.md) - 应用的每个源文件及其作用说明
+* [docs/PUSH_NOTIFICATIONS.md](docs/PUSH_NOTIFICATIONS.md) - 推送通知需要什么以及还缺什么
+* **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — 应用的两层结构以及与其他客户端共享的协议。
 * [生态系统的安全基线](https://github.com/JuanenRac/HYDRA-UMC-DOCS/blob/main/docs/SECURITY_BASELINE.md)
 * [生态系统的威胁模型](https://github.com/JuanenRac/HYDRA-UMC-DOCS/blob/main/docs/THREAT_MODEL.md)
 * [本仓库的更新日志](CHANGELOG.md)

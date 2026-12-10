@@ -3,11 +3,11 @@
 # Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 # GPL-3.0-or-later - see LICENSE
 # =============================================================================
-# The native app is written next to the published Flutter app; this workflow is its own and does not change the checks of that one.
+# The tests of the app.
 # "swift test" runs the unit tests of HydraCore. The second job makes the Xcode project with XcodeGen, builds the app without signing and
 # runs the interface tests of the STOP on an iPhone simulator of the runner (never on a push, so an emulator cannot turn main red).
 # The pictures of the screens are uploaded as an artifact. Nothing is signed or published.
-name: Native app tests
+name: App tests
 
 on:
   push:

@@ -1,8 +1,0 @@
-/* Texts of the permission prompts, in the language of the device. */
-"NSLocalNetworkUsageDescription" = "HYDRA-UMC Control se conecta a un servidor HYDRA-UMC STUDIO de tu red local para controlar robots reales.";
-"NSFaceIDUsageDescription" = "HYDRA-UMC Control puede usar Face ID para confirmar que eres tú antes de reconectar a una sesión de servidor guardada.";
-"NSBluetoothAlwaysUsageDescription" = "HYDRA-UMC Control usa Bluetooth para leer el estado de un dispositivo HYDRA-UMC cercano.";
-"ShortcutGlobalStopTitle" = "Parada global";
-"ShortcutGlobalStopDescription" = "Detiene todos los robots del servidor HYDRA-UMC.";
-"NSMicrophoneUsageDescription" = "HYDRA-UMC Control escucha tu voz solo mientras pulsas el botón de micrófono del asistente, para escribir lo que dices en el cuadro de texto.";
-"NSSpeechRecognitionUsageDescription" = "HYDRA-UMC Control convierte lo que dices en texto para el asistente. Por defecto se hace en el propio iPhone.";
