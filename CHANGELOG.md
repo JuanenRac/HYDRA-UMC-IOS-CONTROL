@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The SDK is pinned to its release 0.8.0.0:** every reference to HYDRA-UMC-SDK in this repository (dependency and workflows) names that tag.
+
 - **The recorded answers of the server include the update from an uploaded file**, as the SDK contract now declares it; nothing the app does changes.
 
 - **The Flutter app is gone; the SwiftUI app is the app:** `lib/`, the `ios/Runner` project, the Windows desktop target, `pubspec.yaml`, the Dart tests, their tools and workflows are removed (they remain in the Git history). The version now lives in `swiftui/project.yml`, and the build, test and unsigned build workflows build the SwiftUI app. Some things the earlier app did are not in this one yet, among them the Live Activity and the Apple Watch companion (their sources are kept in `swiftui/Extensions`, built by no target) and the Siri shortcut of the global stop.
