@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+- **The recorded server answers have the routes of the update of the Android apps** that the SDK declares. The iOS app does not use them: the system does not let an app install another build of itself, so updating from the server of the cell exists on Android and Wear OS only.
+
 ## [0.4.0] - Flutter retired, sync with the server and SDK 0.8.0.0
 
 - **The SDK is pinned to its release 0.8.0.0:** every reference to HYDRA-UMC-SDK in this repository (dependency and workflows) names that tag.
