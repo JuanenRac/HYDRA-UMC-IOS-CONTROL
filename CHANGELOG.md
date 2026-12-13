@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **No workflow runs on a timer any more:** the scheduled triggers (and the notice sent to the central dashboard, where there was one) are removed, so GitHub Actions only works on the software of this repository when it changes or when a person starts it.
+
 - **The recorded server answers have the routes of the update of the Android apps** that the SDK declares. The iOS app does not use them: the system does not let an app install another build of itself, so updating from the server of the cell exists on Android and Wear OS only.
 
 ## [0.4.0] - Flutter retired, sync with the server and SDK 0.8.0.0
