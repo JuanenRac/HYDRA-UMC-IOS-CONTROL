@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **No trace of the Flutter app is left in the licence note, the security policy and the banner:** the app is the SwiftUI one only (its `lib/` was already removed), so they now say SwiftUI and Swift.
+
 - **The shared tool lock no longer names the removed workflow:** `tools/shared_tools.lock.json` drops `dashboard-dispatch.yml`, which is not part of the repository any more.
 
 - **The copy of the server client and of the recorded answers matches the SDK again.** Nothing changes on the screen.

@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-Focus on **Keychain security** and **Secure Token storage** in Flutter.
+Focus on **Keychain security** and **Secure Token storage** in the SwiftUI app.
 
 Report privately to `electrohobby3d@gmail.com`.
 
