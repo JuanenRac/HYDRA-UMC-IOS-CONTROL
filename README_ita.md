@@ -20,7 +20,7 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/Language-Swift-F05138.svg" alt="Language">
   <img src="https://img.shields.io/badge/Platform-iOS-000000.svg" alt="Platform">
   <img src="https://img.shields.io/badge/Tests-211%20passing-2ea44f.svg" alt="Tests">
-  <img src="https://img.shields.io/badge/Version-0.4.0-0f6cbd.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Version-0.4.1-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-functional-0F6CBD.svg" alt="Maturity">
 </p>
 
@@ -36,7 +36,7 @@ Un'app per iPhone e iPad, scritta in SwiftUI, che controlla i robot della piatta
 
 | | |
 |---|---|
-| Versione | `0.4.0` |
+| Versione | `0.4.1` |
 | Maturità | Funzionale |
 | Test | 211 (`swift test --package-path swiftui`) |
 | Tecnologia | Swift 5.9 / SwiftUI |
