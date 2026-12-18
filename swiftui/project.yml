@@ -46,8 +46,8 @@ targets:
       path: Generated/Info.plist
       properties:
         CFBundleDisplayName: HYDRA-UMC
-        CFBundleShortVersionString: "0.4.1"
-        CFBundleVersion: "3"
+        CFBundleShortVersionString: "0.4.2"
+        CFBundleVersion: "4"
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, es, de, fr, it, ja, zh-Hans, pt-PT]
         UILaunchScreen: {}
@@ -67,8 +67,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.hydraumc.hydraUmcControl.native
-        MARKETING_VERSION: "0.4.1"
-        CURRENT_PROJECT_VERSION: "3"
+        MARKETING_VERSION: "0.4.2"
+        CURRENT_PROJECT_VERSION: "4"
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1,2"
         # needed by the Firebase packages, and by the script that copies their configuration

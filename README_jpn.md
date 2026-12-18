@@ -19,8 +19,8 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/UI-SwiftUI-0D96F6.svg" alt="UI">
   <img src="https://img.shields.io/badge/Language-Swift-F05138.svg" alt="Language">
   <img src="https://img.shields.io/badge/Platform-iOS-000000.svg" alt="Platform">
-  <img src="https://img.shields.io/badge/Tests-211%20passing-2ea44f.svg" alt="Tests">
-  <img src="https://img.shields.io/badge/Version-0.4.1-0f6cbd.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Tests-215%20passing-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Version-0.4.2-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-functional-0F6CBD.svg" alt="Maturity">
 </p>
 
@@ -36,9 +36,9 @@ SwiftUI で書かれた iPhone / iPad アプリです。稼働中の [HYDRA-UMC-
 
 | | |
 |---|---|
-| バージョン | `0.4.1` |
+| バージョン | `0.4.2` |
 | 成熟度 | 機能する |
-| テスト | 211 (`swift test --package-path swiftui`) |
+| テスト | 215 (`swift test --package-path swiftui`) |
 | 技術 | Swift 5.9 / SwiftUI |
 | 対象 | iPhone または iPad |
 | 実機での確認 | シミュレーションのみ：エミュレーター、模擬部品、シミュレーターで試験済み。このバージョンについて実機での動作記録はありません |
@@ -54,7 +54,7 @@ SwiftUI で書かれた iPhone / iPad アプリです。稼働中の [HYDRA-UMC-
 | 領域 | 状態 | ここでの意味 |
 |---|---|---|
 | ソフトウェア | 🟡 | 主な目的では動作します。足りない点はこの README の正直さの確認に書かれています |
-| テスト | 🟡 | 自動テスト 211 件を記録済み。正確な件数、または変更のたびに実行するワークフローはまだ確認されていません |
+| テスト | 🟡 | 自動テスト 215 件を記録済み。正確な件数、または変更のたびに実行するワークフローはまだ確認されていません |
 | 実機 | 🟠 | シミュレーションのみ：エミュレーター、模擬部品、シミュレーターで試験済み。このバージョンについて実機での動作記録はありません |
 | インターフェースとプロトコル | 🟡 | 提供するルートやメッセージは文書化され、クライアントで試験済みです。すべてのクライアントがまだ使ったわけではありません |
 | 連携 | 🟠 | メッセージとルートは SDK の共通契約に照らして検証されていますが、実機と一緒に動かしたことはありません |
@@ -123,7 +123,7 @@ cd swiftui && xcodegen generate    # makes the Xcode project from project.yml
 
 ## 🧪 テスト
 
-`swift test --package-path swiftui` で自動テスト 211 件を実行します。 ハードウェアも、このマシンの外にあるものも必要ありません。
+`swift test --package-path swiftui` で自動テスト 215 件を実行します。 ハードウェアも、このマシンの外にあるものも必要ありません。
 
 CI は `HYDRA_UMC_CI=1 python tools/ci_validate.py` を実行し、マニフェスト、文書、8 つの README、図を検査します。
 
