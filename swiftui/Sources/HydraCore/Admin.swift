@@ -208,6 +208,8 @@ public struct ServerSecurityOptions: Equatable, Sendable {
     public var newInstallTls: ServerOption?
     /// `updateManifest.flashEnabled`: whether a firmware flash may be vouched for by a signed update manifest (off by default).
     public var manifestFlash: ServerOption?
+    /// The recent sign-in the server asks for, used before `manifestFlash` is turned on.
+    public var signInNeeds = SignInNeeds()
 
     public init() {}
 
@@ -303,6 +305,7 @@ public enum ServerSecurity {
         guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
         var options = ServerSecurityOptions()
         for field in fields { options[keyPath: field.option] = option((root[field.group] as? [String: Any])?[field.name]) }
+        options.signInNeeds = SignInNeeds.from(root)
         return options
     }
 
@@ -315,6 +318,11 @@ public enum ServerSecurity {
             if field.confirmWhenOn, next[keyPath: field.value] { body[field.group, default: [:]]["confirm"] = true }
         }
         return body.isEmpty ? nil : (body as [String: Any])
+    }
+
+    /// True when the body turns the flash with a signed update manifest on: the change that needs a recent sign-in.
+    public static func turnsManifestFlashOn(_ patch: [String: Any]) -> Bool {
+        (patch["updateManifest"] as? [String: Any])?["flashEnabled"] as? Bool == true
     }
 
     /// The changes that lower the protection, in a fixed order. Turning a switch to its protective side never asks, and neither does the announcement of the global stop.
@@ -335,8 +343,31 @@ public extension HydraClient {
         return options
     }
 
-    /// Changes options of the server; the answer is the options as they are now.
-    func saveServerConfig(_ patch: [String: Any]) async throws -> ServerSecurityOptions {
+    /// Signs in again with the password and the code, throwing away the answer so the session in use is not touched; nil when accepted (or nothing is asked). Any doubt is a refusal.
+    func proveRecentSignIn(_ needs: SignInNeeds, _ proof: SignInProof?) async -> SignInRefusal? {
+        guard needs.any else { return nil }
+        guard let proof, !proof.username.isEmpty, proof.complete(needs) else { return .missing }
+        do {
+            if needs.code {
+                let status = try await totpStatus()
+                if !status.enabled { return .noSecondFactor }
+            }
+            _ = try await login(username: proof.username, password: proof.password, totp: needs.code ? proof.code : nil)
+            return nil
+        } catch let second as SecondFactorRequired {
+            return second.waitSeconds != nil ? .locked : .wrong
+        } catch let error as ApiError {
+            return error.status == 401 ? .wrong : error.status == 429 ? .locked : .failed
+        } catch {
+            return .failed
+        }
+    }
+
+    /// Changes options of the server; the answer is the options as they are now. Turning the flash with a signed update manifest on sends nothing without a recent sign-in.
+    func saveServerConfig(_ patch: [String: Any], needs: SignInNeeds = SignInNeeds(), proof: SignInProof? = nil) async throws -> ServerSecurityOptions {
+        if ServerSecurity.turnsManifestFlashOn(patch), let refusal = await proveRecentSignIn(needs, proof) {
+            throw SignInRefused(refusal: refusal)
+        }
         let data = try await authedBody(method: "PUT", path: "/api/admin/server-config", body: HydraClient.json(patch), timeout: 10)
         guard let options = ServerSecurity.parse(data) else { throw ApiError(status: 502, code: "not-json") }
         return options

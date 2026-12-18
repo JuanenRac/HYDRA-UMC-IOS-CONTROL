@@ -179,7 +179,7 @@ public final class HydraController {
     func sessionEnded() { dropSession(Message("errSessionEnded")) }
 
     /// The user of the session in use.
-    var sessionUser: String { client.flatMap { sessions($0.address).username } ?? "" }
+    public var sessionUser: String { client.flatMap { sessions($0.address).username } ?? "" }
 
     /// The key of the server in use, or of the one the app would use.
     public var serverKey: String? { client?.address.key ?? server?.address.key }

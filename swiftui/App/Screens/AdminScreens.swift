@@ -282,6 +282,9 @@ struct ServerOptionsSheet: View {
     @State private var saving = false
     @State private var saved = false
     @State private var asking: [ProtectionLowering] = []
+    @State private var password = ""
+    @State private var code = ""
+    @State private var refused: SignInRefusal?
 
     private func load() async {
         guard let client = model.controller.adminClient else { return }
@@ -301,19 +304,27 @@ struct ServerOptionsSheet: View {
     private func save() {
         guard let current else { return }
         let lowering = ServerSecurity.lowerings(current: current, next: values)
-        if lowering.isEmpty { send() } else { asking = lowering }
+        refused = nil
+        password = ""
+        code = ""
+        if lowering.isEmpty { send(nil) } else { asking = lowering }
     }
 
-    private func send() {
+    /// The proof of a recent sign-in, only when the flash switch is being turned on and the server asks for one.
+    private var asksSignIn: Bool { asking.contains(.manifestFlashOn) && (current?.signInNeeds.any ?? true) }
+
+    private func send(_ proof: SignInProof?) {
         guard let client = model.controller.adminClient, let current, let patch = ServerSecurity.patch(current: current, next: values) else { return }
         saving = true
         failure = nil
         Task {
             do {
-                let now = try await client.saveServerConfig(patch)
+                let now = try await client.saveServerConfig(patch, needs: current.signInNeeds, proof: proof)
                 self.current = now
                 values = now.toValues()
                 saved = true
+            } catch let error as SignInRefused {
+                refused = error.refusal
             } catch {
                 failure = problemOf(error, model).textKey("serverOptions", hasForbidden: true)
             }
@@ -355,19 +366,31 @@ struct ServerOptionsSheet: View {
                     Button(model.tr("serverOptionsSave"), action: save)
                         .buttonStyle(PrimaryButtonStyle())
                         .disabled(saving || ServerSecurity.patch(current: current, next: values) == nil)
+                    if let refused { Text(model.tr(refused.textKey)).font(.system(size: 13)).foregroundColor(Theme.amber) }
                     if saved { Text(model.tr("serverOptionsSaved")).font(.system(size: 13)).foregroundColor(Theme.ok) }
                 }
             }
         }
         .task { await load() }
         .alert(model.tr("serverOptionsConfirmTitle"), isPresented: Binding(get: { !asking.isEmpty }, set: { if !$0 { asking = [] } })) {
-            Button(model.tr("serverOptionsConfirmYes"), role: .destructive) {
-                asking = []
-                send()
+            if asksSignIn {
+                if current?.signInNeeds.password ?? true { SecureField(model.tr("commonPassword"), text: $password) }
+                if current?.signInNeeds.code ?? true { TextField(model.tr("totpCodeLabel"), text: $code).textInputAutocapitalization(.never).autocorrectionDisabled() }
             }
-            Button(model.tr("commonCancel"), role: .cancel) { asking = [] }
+            Button(model.tr("serverOptionsConfirmYes"), role: .destructive) {
+                let proof = asksSignIn ? SignInProof(username: model.controller.sessionUser, password: password, code: code) : nil
+                asking = []
+                password = ""
+                code = ""
+                send(proof)
+            }
+            Button(model.tr("commonCancel"), role: .cancel) {
+                asking = []
+                password = ""
+                code = ""
+            }
         } message: {
-            Text(asking.map { model.tr($0.textKey) }.joined(separator: "\n\n"))
+            Text((asking.map { model.tr($0.textKey) } + (asksSignIn ? [model.tr("serverOptionsSignInHint")] : [])).joined(separator: "\n\n"))
         }
     }
 }
