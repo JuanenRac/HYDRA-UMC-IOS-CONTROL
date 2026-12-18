@@ -18,6 +18,7 @@ swiftui/Sources/HydraCore/
     JobNotices.swift           the notification the phone itself raises when a job finishes: off until the person turns it on, rationed, and only
     Kinematics.swift           the kinematics of the Parol6 arm, as the studio and the published app solve a Cartesian jog
     LiveSocket.swift           the live link (`/ws`): the token travels as a subprotocol, a lost link is retried with growing pauses and a refused
+    MotionPresets.swift        the motion request of version 2.0: which commands it can say, off by default and only when the server announces it
     Navigation.swift           the bottom bar of the app (the same five places as the Android app) and the geometry of the STOP
     Notices.swift              the notices of the phone (what it saw while open and the messages it received), and the fault record and board
     Pairing.swift              the pairing link of the admin page of the server (hydra-umc://pair?host=..&port=..&fp=..&name=..)

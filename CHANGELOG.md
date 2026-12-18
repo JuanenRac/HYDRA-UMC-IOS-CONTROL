@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Moves with presets (motion request of version 2.0), off by default:** the control settings have the switch and the preset (slow, medium or fast). With it on, and only when the server announces the capability, plain jogs, the joints and the reset of the arm go out as `POST /api/robot/{id}/motion`; the server clips them to the limits of the machine. Jogs that move an axis and carry joints solved by the phone, the XY table and STOP are sent as before. The same rules as the Android app. The texts are in the eight languages. New tests in `MotionPresetsTests`. Evidence: the continuous integration and a pretend server only.
+- **The copy of the recorded server answers matches the SDK again:** it includes the answers of the order that resets the operator PIN of the display. Nothing changes on the screen.
+
 ## [0.4.2] - Recent sign-in for the firmware flash switch and a STOP that works when the server fails
 
 - **The flash switch always asks for the password and a one-time code:** turning on the flash with a signed update manifest now asks for both every time, whatever the update switches of the server say, because the server refuses the change without them.

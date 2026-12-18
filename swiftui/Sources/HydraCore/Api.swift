@@ -113,6 +113,10 @@ public final class HydraClient {
     public var authToken: String?
     /// While true, nothing is written to the server except what stops.
     public var listenOnly: () -> Bool = { false }
+    /// The preset of the motion requests of version 2.0 while the person has them on, nil while they are off (the default).
+    public var motionPreset: () -> String? = { nil }
+    /// Whether this server was last seen to take motion requests of version 2.0 (false until it says so).
+    public private(set) var motionAnnounced = false
     /// Renews the session and returns the new token, or nil when it cannot be renewed.
     public var tokenRenewer: (() async -> String?)?
 
@@ -284,7 +288,34 @@ public final class HydraClient {
     }
 
     public func robotCommand(_ robotId: Int, _ payload: [String: Any], ifMatch: String?, urgent: Bool) async throws -> [String: Any] {
-        try await control("/api/robot/\(robotId)/command", payload, ifMatch: ifMatch, timeout: urgent ? 2 : 5)
+        let timeout: TimeInterval = urgent ? 2 : 5
+        // The motion request of version 2.0 when it is on here and the server announces it (MotionPresets).
+        guard let preset = motionPreset(), motionAnnounced, let motion = MotionPresets.request(for: payload, preset: preset) else {
+            return try await control("/api/robot/\(robotId)/command", payload, ifMatch: ifMatch, timeout: timeout)
+        }
+        // The body of the version 2.0 request is closed: the controller goes in its header only.
+        var headers = controllerHeaders
+        if let ifMatch { headers["If-Match"] = ifMatch }
+        do {
+            return try await authed(method: "POST", path: "/api/robot/\(robotId)/motion", headers: headers, body: HydraClient.json(motion), timeout: timeout)
+        } catch let error as ApiError where error.code == "motion-v2-disabled" {
+            // Switched off on the server in the meantime: nothing moved, and the next command goes out in version 1.
+            motionAnnounced = false
+            throw error
+        }
+    }
+
+    /// Asks `GET /api/motion/capability`; a server without the route, or that cannot be reached, does not announce it.
+    @discardableResult
+    public func refreshMotionCapability() async throws -> Bool {
+        do {
+            let answer = try await authed(method: "GET", path: "/api/motion/capability", timeout: 5)
+            motionAnnounced = answer["motion_v2"] as? Bool == true
+        } catch {
+            motionAnnounced = false
+            if (error as? ApiError)?.isSessionProblem == true { throw error }
+        }
+        return motionAnnounced
     }
 
     public func claims() async throws -> [ClaimInfo] {

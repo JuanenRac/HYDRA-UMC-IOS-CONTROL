@@ -150,6 +150,22 @@ struct ControlSettings: View {
                     .accessibilityIdentifier("switch-listen-only")
                 toggle("settingsListenOnlyServer", "settingsListenOnlyServerSubtitle", control.listenOnlyThisServer) { control.setListenOnlyThisServer($0) }
                 toggle("settingsBlockCachedCommands", "settingsBlockCachedCommandsSubtitle", control.blockOnSavedData) { control.setBlockOnSavedData($0) }
+                toggle("motionPresetsLabel", "motionPresetsHint", control.motionV2) { on in
+                    control.setMotionV2(on)
+                    if on { Task { await control.refreshAccess() } }
+                }
+                .accessibilityIdentifier("switch-motion-v2")
+                if control.motionV2 {
+                    Picker(model.tr("motionPresetsLabel"), selection: Binding(get: { control.motionPreset }, set: { control.setMotionPreset($0) })) {
+                        Text(model.tr("motionPresetSlow")).tag("slow")
+                        Text(model.tr("motionPresetMedium")).tag("medium")
+                        Text(model.tr("motionPresetFast")).tag("fast")
+                    }
+                    .pickerStyle(.segmented)
+                    if let announced = control.motionAnnounced {
+                        Text(model.tr(announced ? "motionServerYes" : "motionServerNo")).font(.system(size: 12)).foregroundColor(Theme.muted)
+                    }
+                }
                 toggle("settingsConfirmPlay", "settingsConfirmPlaySubtitle", control.confirmPlay) { control.setConfirmPlay($0) }
                 toggle("homeResetSwitchLabel", "homeResetSwitchHint", control.homeResetEnabled) { control.setHomeResetEnabled($0) }
                     .accessibilityIdentifier("switch-home-reset")

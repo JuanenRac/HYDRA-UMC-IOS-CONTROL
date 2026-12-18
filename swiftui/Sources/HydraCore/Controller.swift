@@ -225,6 +225,10 @@ public final class HydraController {
             return await self.renew(made)
         }
         made.listenOnly = { [weak self] in self?.control.listenOnly ?? false }
+        made.motionPreset = { [weak self] in
+            guard let control = self?.control, control.motionV2 else { return nil }
+            return control.motionPreset
+        }
         client = made
     }
 
