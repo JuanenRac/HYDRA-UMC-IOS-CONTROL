@@ -206,6 +206,8 @@ public struct ServerSecurityOptions: Equatable, Sendable {
     public var voiceSignature: ServerOption?
     public var cameraCredentialsViaEnv: ServerOption?
     public var newInstallTls: ServerOption?
+    /// `updateManifest.flashEnabled`: whether a firmware flash may be vouched for by a signed update manifest (off by default).
+    public var manifestFlash: ServerOption?
 
     public init() {}
 
@@ -230,13 +232,14 @@ public struct ServerSecurityValues: Equatable, Sendable {
     public var voiceSignature = false
     public var cameraCredentialsViaEnv = true
     public var newInstallTls = true
+    public var manifestFlash = false
 
     public init() {}
 }
 
 /// The changes that lower the protection of the server; the screen has a sentence for each.
 public enum ProtectionLowering: String, CaseIterable, Sendable {
-    case healthOpen, recordAddress, cameraOpen, wsQueryToken, logRedactionOff, voiceSignatureOff, cameraCredentialsInArguments, newInstallTlsOff
+    case healthOpen, recordAddress, cameraOpen, wsQueryToken, logRedactionOff, voiceSignatureOff, cameraCredentialsInArguments, newInstallTlsOff, manifestFlashOn
 
     public var textKey: String {
         switch self {
@@ -248,6 +251,7 @@ public enum ProtectionLowering: String, CaseIterable, Sendable {
         case .voiceSignatureOff: return "serverOptionsConfirmVoice"
         case .cameraCredentialsInArguments: return "serverOptionsConfirmCameraCredentials"
         case .newInstallTlsOff: return "serverOptionsConfirmInstallTls"
+        case .manifestFlashOn: return "serverOptionsConfirmManifestFlash"
         }
     }
 }
@@ -262,6 +266,8 @@ public enum ServerSecurity {
         public let protective: Bool?
         public let standard: Bool
         public let lowering: ProtectionLowering?
+        /// The server refuses turning this switch on without `confirm: true` in the same group.
+        public var confirmWhenOn = false
         public let labelKey: String
         public let helpKey: String?
     }
@@ -277,6 +283,7 @@ public enum ServerSecurity {
         Field(group: "voice", name: "requireSignature", option: \.voiceSignature, value: \.voiceSignature, protective: true, standard: false, lowering: .voiceSignatureOff, labelKey: "serverOptionsVoiceLabel", helpKey: nil),
         Field(group: "camera", name: "credentialsViaEnv", option: \.cameraCredentialsViaEnv, value: \.cameraCredentialsViaEnv, protective: true, standard: true, lowering: .cameraCredentialsInArguments, labelKey: "serverOptionsCameraCredentialsLabel", helpKey: nil),
         Field(group: "install", name: "newInstallTls", option: \.newInstallTls, value: \.newInstallTls, protective: true, standard: true, lowering: .newInstallTlsOff, labelKey: "serverOptionsInstallTlsLabel", helpKey: "serverOptionsInstallHelp"),
+        Field(group: "updateManifest", name: "flashEnabled", option: \.manifestFlash, value: \.manifestFlash, protective: false, standard: false, lowering: .manifestFlashOn, confirmWhenOn: true, labelKey: "serverOptionsManifestFlashLabel", helpKey: "serverOptionsManifestFlashHelp"),
     ]
 
     private static func option(_ json: Any?) -> ServerOption? {
@@ -305,6 +312,7 @@ public enum ServerSecurity {
         for field in fields {
             guard let option = current[keyPath: field.option], !option.locked, option.value != next[keyPath: field.value] else { continue }
             body[field.group, default: [:]][field.name] = next[keyPath: field.value]
+            if field.confirmWhenOn, next[keyPath: field.value] { body[field.group, default: [:]]["confirm"] = true }
         }
         return body.isEmpty ? nil : (body as [String: Any])
     }

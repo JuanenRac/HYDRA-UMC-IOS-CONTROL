@@ -112,7 +112,7 @@ public enum StopOutcome: Equatable {
 public enum GlobalStop {
     public static let retryPause: UInt64 = 250_000_000
 
-    /// Sends the stop. A network failure is tried once more; over the rate limit (429) or without the route (404) every known robot is stopped one by one.
+    /// Sends the stop. A network failure is tried once more; over the rate limit (429), without the route (404) or on a server error (5xx) every known robot is stopped one by one.
     public static func run(client: HydraClient, roster: [RosterRobot], sequence: CommandSequence) async -> StopOutcome {
         do {
             do {
@@ -124,7 +124,7 @@ public enum GlobalStop {
                 return .answered(StopAllResult(json: try await client.stopAll()))
             }
         } catch let error as ApiError {
-            if error.isRateLimited || error.isNotFound { return await eachRobot(client: client, roster: roster, sequence: sequence) }
+            if error.isRateLimited || error.isNotFound || error.isServerError { return await eachRobot(client: client, roster: roster, sequence: sequence) }
             return .unconfirmed(sessionEnded: error.isSessionProblem)
         } catch {
             return .unconfirmed(sessionEnded: false)
