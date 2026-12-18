@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.4.1] - No trace of the Flutter app in the licence note and policy, matching server client and no scheduled workflows
+
 - **The shared project tool and validator are refreshed:** `doctor` counts a CHANGELOG note written right under the version heading, and the ecosystem release check reports a clear problem when `repositories` is not a list.
 - **No trace of the Flutter app is left in the licence note, the security policy and the banner:** the app is the SwiftUI one only (its `lib/` was already removed), so they now say SwiftUI and Swift.
 
