@@ -63,7 +63,7 @@ final class StopTests: XCTestCase {
         XCTAssertEqual(rig.controller.stopResult?.stoppedCount, 2)
     }
 
-    func testAServerErrorIsNotRetriedAndIsNotConfirmed() async {
+    func testAServerErrorIsNotRetriedAndStopsEachRobotDirectly() async {
         let rig = Rig({ request in
             if request.url.hasSuffix("/api/stop-all") { return reply(500) }
             return try await healthy(request)
@@ -71,7 +71,26 @@ final class StopTests: XCTestCase {
         await rig.signIn()
         await rig.controller.stopAll()
         XCTAssertEqual(stops(rig).count, 1)
+        XCTAssertEqual(rig.transport.requests.filter { $0.url.hasSuffix("/command") }.count, 2)
+        XCTAssertEqual(rig.controller.stopResult?.viaFallback, true)
+    }
+
+    func testAServerErrorWithNoKnownRobotIsNotConfirmed() async {
+        let rig = Rig({ request in
+            if request.url.hasSuffix("/api/stop-all") { return reply(503) }
+            if request.url.hasSuffix("/api/settings") { return reply(200, #"{"controllers":[]}"#) }
+            return try await healthy(request)
+        })
+        await rig.signIn()
+        await rig.controller.stopAll()
+        XCTAssertEqual(stops(rig).count, 1)
         XCTAssertTrue(rig.controller.stopUnconfirmed)
+        XCTAssertNil(rig.controller.stopResult)
+    }
+
+    func testOnlyAServerErrorCountsAsOne() {
+        for status in [500, 502, 503, 599] { XCTAssertTrue(ApiError(status: status).isServerError, "status \(status)") }
+        for status in [200, 400, 404, 429, 499, 600] { XCTAssertFalse(ApiError(status: status).isServerError, "status \(status)") }
     }
 
     func testAnAnswerThatIsNotJsonIsNotConfirmed() async {

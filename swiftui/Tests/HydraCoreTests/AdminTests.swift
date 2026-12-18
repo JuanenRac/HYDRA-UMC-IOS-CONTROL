@@ -107,6 +107,61 @@ final class AdminRulesTests: XCTestCase {
         for lowering in ProtectionLowering.allCases { XCTAssertFalse(lowering.textKey.isEmpty) }
     }
 
+    private let manifestOff = #"{"updateManifest":{"flashEnabled":{"value":false,"source":"default"},"trustedKeysFile":{"configured":false}}}"#
+
+    func testTheFlashWithAManifestIsReadOffByDefaultAndAnOlderServerDoesNotShowIt() throws {
+        let options = try XCTUnwrap(ServerSecurity.parse(Data(manifestOff.utf8)))
+        XCTAssertEqual(options.manifestFlash, ServerOption(value: false, source: .standard))
+        XCTAssertFalse(options.isEmpty)
+        XCTAssertFalse(options.toValues().manifestFlash)
+        let old = try XCTUnwrap(ServerSecurity.parse(Data(configJson.utf8)))
+        XCTAssertNil(old.manifestFlash)
+        var next = old.toValues()
+        XCTAssertFalse(next.manifestFlash)
+        next.manifestFlash = true
+        XCTAssertNil(ServerSecurity.patch(current: old, next: next))
+        XCTAssertEqual(ServerSecurity.lowerings(current: old, next: next), [])
+        let wrong = try XCTUnwrap(ServerSecurity.parse(Data(#"{"updateManifest":{"flashEnabled":{"value":"yes","source":"default"}}}"#.utf8)))
+        XCTAssertNil(wrong.manifestFlash)
+    }
+
+    func testTurningTheFlashWithAManifestOnSendsTheConfirmationAndAsksFirst() throws {
+        let current = try XCTUnwrap(ServerSecurity.parse(Data(manifestOff.utf8)))
+        var next = current.toValues()
+        next.manifestFlash = true
+        let patch = try XCTUnwrap(ServerSecurity.patch(current: current, next: next))
+        XCTAssertEqual(String(decoding: HydraClient.json(patch), as: UTF8.self), #"{"updateManifest":{"confirm":true,"flashEnabled":true}}"#)
+        XCTAssertEqual(ServerSecurity.lowerings(current: current, next: next), [.manifestFlashOn])
+        XCTAssertEqual(ProtectionLowering.manifestFlashOn.textKey, "serverOptionsConfirmManifestFlash")
+    }
+
+    func testTurningTheFlashWithAManifestOffSendsNoConfirmationAndDoesNotAsk() throws {
+        let on = try XCTUnwrap(ServerSecurity.parse(Data(#"{"updateManifest":{"flashEnabled":{"value":true,"source":"config"}}}"#.utf8)))
+        var next = on.toValues()
+        XCTAssertTrue(next.manifestFlash)
+        next.manifestFlash = false
+        let patch = try XCTUnwrap(ServerSecurity.patch(current: on, next: next))
+        XCTAssertEqual(String(decoding: HydraClient.json(patch), as: UTF8.self), #"{"updateManifest":{"flashEnabled":false}}"#)
+        XCTAssertEqual(ServerSecurity.lowerings(current: on, next: next), [])
+    }
+
+    func testTheFlashWithAManifestIsNeitherSentNorAskedAboutWhenUntouchedOrFixedByTheServerEnvironment() throws {
+        let current = try XCTUnwrap(ServerSecurity.parse(Data(manifestOff.utf8)))
+        XCTAssertNil(ServerSecurity.patch(current: current, next: current.toValues()))
+        let fixed = try XCTUnwrap(ServerSecurity.parse(Data(#"{"updateManifest":{"flashEnabled":{"value":true,"source":"env"}}}"#.utf8)))
+        XCTAssertEqual(fixed.manifestFlash?.locked, true)
+        var next = fixed.toValues()
+        next.manifestFlash = false
+        XCTAssertNil(ServerSecurity.patch(current: fixed, next: next))
+        XCTAssertEqual(ServerSecurity.lowerings(current: fixed, next: next), [])
+        // another change in the same save never carries the confirmation of this switch
+        var other = current.toValues()
+        other.healthOpen = true
+        let both = try XCTUnwrap(ServerSecurity.parse(Data(#"{"health":{"open":{"value":false,"source":"default"}},"updateManifest":{"flashEnabled":{"value":false,"source":"default"}}}"#.utf8)))
+        let patch = try XCTUnwrap(ServerSecurity.patch(current: both, next: other))
+        XCTAssertEqual(String(decoding: HydraClient.json(patch), as: UTF8.self), #"{"health":{"open":true}}"#)
+    }
+
     // MARK: - Audit
 
     /// A line as the server writes it: the hash is that of the text without its last key.

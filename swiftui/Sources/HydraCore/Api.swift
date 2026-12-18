@@ -72,6 +72,8 @@ public struct ApiError: Error, Equatable {
     public var isSessionProblem: Bool { status == 401 || (status == 403 && (code == "TOKEN_EXPIRED" || code == "TOKEN_INVALID")) }
     public var isRateLimited: Bool { status == 429 }
     public var isNotFound: Bool { status == 404 }
+    /// The server itself failed (5xx), which says nothing about the robots.
+    public var isServerError: Bool { (500...599).contains(status) }
 }
 
 /// The account has a second factor: a code is needed, was wrong, or the person has to wait.
