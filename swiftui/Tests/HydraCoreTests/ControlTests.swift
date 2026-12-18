@@ -394,7 +394,7 @@ final class ControlTests: XCTestCase {
 
     func testAnUnconfirmedGlobalStopHoldsTheHomeResetAndTheHeldJogBack() async {
         let server = CellServer()
-        server.stopAllStatus = 500
+        server.stopAllStatus = 400    // a refusal, not a server error: that one stops each robot directly
         let rig = await ControlRig(server)
         rig.control.setHomeResetEnabled(true)
         rig.control.setDeadManEnabled(true)
