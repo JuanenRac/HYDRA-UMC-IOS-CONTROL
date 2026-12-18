@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The flash switch always asks for the password and a one-time code:** turning on the flash with a signed update manifest now asks for both every time, whatever the update switches of the server say, because the server refuses the change without them.
+
 ## [0.4.2] - Recent sign-in for the firmware flash switch and a STOP that works when the server fails
 
 - **Turning on the flash with a signed update manifest asks for a recent sign-in:** the confirmation asks for the password and a code of the authenticator app, as the web app does, following the switches of the server (both count as on when the server does not say). Nothing is sent if the sign-in is missing, refused or cannot be checked, or when a code is asked and the account has no second factor. The session in use is not touched, and turning the switch off asks nothing.
