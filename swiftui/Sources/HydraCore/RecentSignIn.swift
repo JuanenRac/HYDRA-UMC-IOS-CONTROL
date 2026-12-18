@@ -1,5 +1,5 @@
 // The recent sign-in asked before the flash with a signed update manifest is turned on: the password and a one-time code, as the web app asks.
-// What is asked follows the switches of the server (maintenance.requireReauth / requireTotp, both on when the server does not say).
+// The server always asks for both for this switch, whatever its update switches say.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 import Foundation
 
@@ -13,14 +13,6 @@ public struct SignInNeeds: Equatable, Sendable {
     }
 
     public var any: Bool { password || code }
-
-    /// From the answer of `GET /api/admin/server-config`; a switch the server does not report counts as on.
-    public static func from(_ root: [String: Any]) -> SignInNeeds {
-        let maintenance = root["maintenance"] as? [String: Any]
-        func on(_ name: String) -> Bool { (maintenance?[name] as? [String: Any])?["value"] as? Bool ?? true }
-        let code = on("requireTotp")
-        return SignInNeeds(password: code || on("requireReauth"), code: code)
-    }
 }
 
 public struct SignInProof: Equatable, Sendable, CustomStringConvertible {

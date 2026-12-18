@@ -5,10 +5,8 @@ import XCTest
 
 final class RecentSignInTests: XCTestCase {
     func testTheNeedsFollowTheSwitchesAndAMissingSwitchCountsAsOn() {
-        XCTAssertEqual(SignInNeeds.from([:]), SignInNeeds())
-        XCTAssertEqual(SignInNeeds.from(["maintenance": ["requireTotp": ["value": false]]]), SignInNeeds(password: true, code: false))
-        XCTAssertEqual(SignInNeeds.from(["maintenance": ["requireReauth": ["value": false]]]), SignInNeeds(password: true, code: true))
-        XCTAssertEqual(SignInNeeds.from(["maintenance": ["requireReauth": ["value": false], "requireTotp": ["value": false]]]), SignInNeeds(password: false, code: false))
+        XCTAssertEqual(SignInNeeds(), SignInNeeds(password: true, code: true))
+        XCTAssertTrue(SignInNeeds().any)
     }
 
     func testAProofIsCompleteOnlyWithEveryFieldAsked() {

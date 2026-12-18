@@ -336,8 +336,8 @@ struct ServerOptionsSheet: View {
         }
     }
 
-    /// The proof of a recent sign-in, only when the flash switch is being turned on and the server asks for one.
-    private var asksSignIn: Bool { asking.contains(.manifestFlashOn) && (current?.signInNeeds.any ?? true) }
+    /// The proof of a recent sign-in, only when the flash switch is being turned on.
+    private var asksSignIn: Bool { asking.contains(.manifestFlashOn) }
 
     private func send(_ proof: SignInProof?) {
         guard let client = model.controller.adminClient, let current, let patch = ServerSecurity.patch(current: current, next: values) else { return }
@@ -345,7 +345,7 @@ struct ServerOptionsSheet: View {
         failure = nil
         Task {
             do {
-                let now = try await client.saveServerConfig(patch, needs: current.signInNeeds, proof: proof)
+                let now = try await client.saveServerConfig(patch, needs: SignInNeeds(), proof: proof)
                 self.current = now
                 values = now.toValues()
                 saved = true
@@ -392,7 +392,7 @@ struct ServerOptionsSheet: View {
                     Button(model.tr("serverOptionsSave"), action: save)
                         .buttonStyle(PrimaryButtonStyle())
                         .disabled(saving || ServerSecurity.patch(current: current, next: values) == nil)
-                    if proving { signInProofPanel(current.signInNeeds) }
+                    if proving { signInProofPanel(SignInNeeds()) }
                     if let refused { Text(model.tr(refused.textKey)).font(.system(size: 13)).foregroundColor(Theme.amber) }
                     if saved { Text(model.tr("serverOptionsSaved")).font(.system(size: 13)).foregroundColor(Theme.ok) }
                 }

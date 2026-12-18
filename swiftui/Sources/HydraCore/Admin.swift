@@ -208,8 +208,6 @@ public struct ServerSecurityOptions: Equatable, Sendable {
     public var newInstallTls: ServerOption?
     /// `updateManifest.flashEnabled`: whether a firmware flash may be vouched for by a signed update manifest (off by default).
     public var manifestFlash: ServerOption?
-    /// The recent sign-in the server asks for, used before `manifestFlash` is turned on.
-    public var signInNeeds = SignInNeeds()
 
     public init() {}
 
@@ -305,7 +303,6 @@ public enum ServerSecurity {
         guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
         var options = ServerSecurityOptions()
         for field in fields { options[keyPath: field.option] = option((root[field.group] as? [String: Any])?[field.name]) }
-        options.signInNeeds = SignInNeeds.from(root)
         return options
     }
 
