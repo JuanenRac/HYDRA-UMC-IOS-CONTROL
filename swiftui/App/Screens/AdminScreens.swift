@@ -285,6 +285,7 @@ struct ServerOptionsSheet: View {
     @State private var password = ""
     @State private var code = ""
     @State private var refused: SignInRefusal?
+    @State private var proving = false
 
     private func load() async {
         guard let client = model.controller.adminClient else { return }
@@ -307,7 +308,32 @@ struct ServerOptionsSheet: View {
         refused = nil
         password = ""
         code = ""
+        proving = false
         if lowering.isEmpty { send(nil) } else { asking = lowering }
+    }
+
+    /// The password and the code of a new sign-in, asked after the confirmation; the password goes through the field with the eye.
+    private func signInProofPanel(_ needs: SignInNeeds) -> some View {
+        let proof = SignInProof(username: model.controller.sessionUser, password: password, code: code)
+        return Panel {
+            Text(model.tr("serverOptionsSignInHint")).font(.system(size: 12)).foregroundColor(Theme.muted)
+            if needs.password { SecretField(model.tr("commonPassword"), text: $password).textContentType(.password).hydraField() }
+            if needs.code { TextField(model.tr("totpCodeLabel"), text: $code).textInputAutocapitalization(.never).autocorrectionDisabled().hydraField() }
+            Button(model.tr("serverOptionsConfirmYes")) {
+                proving = false
+                password = ""
+                code = ""
+                send(proof)
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            .disabled(saving || !proof.complete(needs))
+            Button(model.tr("commonCancel")) {
+                proving = false
+                password = ""
+                code = ""
+            }
+            .buttonStyle(PrimaryButtonStyle(secondary: true))
+        }
     }
 
     /// The proof of a recent sign-in, only when the flash switch is being turned on and the server asks for one.
@@ -366,6 +392,7 @@ struct ServerOptionsSheet: View {
                     Button(model.tr("serverOptionsSave"), action: save)
                         .buttonStyle(PrimaryButtonStyle())
                         .disabled(saving || ServerSecurity.patch(current: current, next: values) == nil)
+                    if proving { signInProofPanel(current.signInNeeds) }
                     if let refused { Text(model.tr(refused.textKey)).font(.system(size: 13)).foregroundColor(Theme.amber) }
                     if saved { Text(model.tr("serverOptionsSaved")).font(.system(size: 13)).foregroundColor(Theme.ok) }
                 }
@@ -373,24 +400,14 @@ struct ServerOptionsSheet: View {
         }
         .task { await load() }
         .alert(model.tr("serverOptionsConfirmTitle"), isPresented: Binding(get: { !asking.isEmpty }, set: { if !$0 { asking = [] } })) {
-            if asksSignIn {
-                if current?.signInNeeds.password ?? true { SecureField(model.tr("commonPassword"), text: $password) }
-                if current?.signInNeeds.code ?? true { TextField(model.tr("totpCodeLabel"), text: $code).textInputAutocapitalization(.never).autocorrectionDisabled() }
-            }
             Button(model.tr("serverOptionsConfirmYes"), role: .destructive) {
-                let proof = asksSignIn ? SignInProof(username: model.controller.sessionUser, password: password, code: code) : nil
+                let needsProof = asksSignIn
                 asking = []
-                password = ""
-                code = ""
-                send(proof)
+                if needsProof { proving = true } else { send(nil) }
             }
-            Button(model.tr("commonCancel"), role: .cancel) {
-                asking = []
-                password = ""
-                code = ""
-            }
+            Button(model.tr("commonCancel"), role: .cancel) { asking = [] }
         } message: {
-            Text((asking.map { model.tr($0.textKey) } + (asksSignIn ? [model.tr("serverOptionsSignInHint")] : [])).joined(separator: "\n\n"))
+            Text(asking.map { model.tr($0.textKey) }.joined(separator: "\n\n"))
         }
     }
 }
