@@ -123,7 +123,7 @@ cd swiftui && xcodegen generate    # makes the Xcode project from project.yml
 
 ## 🧪 Test
 
-211 test automatici si eseguono con `swift test --package-path swiftui`. Non richiedono hardware né nulla al di fuori di questa macchina.
+215 test automatici si eseguono con `swift test --package-path swiftui`. Non richiedono hardware né nulla al di fuori di questa macchina.
 
 La CI esegue `HYDRA_UMC_CI=1 python tools/ci_validate.py`, che controlla il manifesto, i documenti, gli otto README e le immagini.
 
