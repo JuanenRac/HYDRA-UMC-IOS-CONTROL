@@ -13,6 +13,8 @@ public enum ControlPref {
     public static let linkBlock = "hydra_link_block_jog"
     public static let linkIndicator = "hydra_link_indicator"
     public static let conditional = "hydra_conditional_mode"
+    public static let motionV2 = "hydra_motion_v2"
+    public static let motionPreset = "hydra_motion_preset"
 }
 
 public enum JogTarget: String, CaseIterable, Sendable { case robot, xytable }
@@ -39,6 +41,11 @@ public final class RobotControl {
     public private(set) var blockOnBadLink: Bool
     public private(set) var linkIndicator: Bool
     public private(set) var conditionalMode: ConditionalMode
+    /// Motion requests of version 2.0 (MotionPresets): off by default.
+    public private(set) var motionV2: Bool
+    public private(set) var motionPreset: String
+    /// What the server in use said it takes; nil before it was asked.
+    public private(set) var motionAnnounced: Bool?
 
     // state of the session
     public private(set) var selectedRobotId: Int?
@@ -98,6 +105,8 @@ public final class RobotControl {
         blockOnBadLink = prefs.bool(ControlPref.linkBlock, default: Contract.linkBlockJogOnBadLinkDefault)
         linkIndicator = prefs.bool(ControlPref.linkIndicator, default: Contract.linkIndicatorEnabledByDefault)
         conditionalMode = prefs.string(ControlPref.conditional).flatMap(ConditionalMode.init(rawValue:)) ?? .standard
+        motionV2 = prefs.bool(ControlPref.motionV2)
+        motionPreset = MotionPresets.clean(prefs.string(ControlPref.motionPreset))
     }
 
     // MARK: - Switches
@@ -143,6 +152,18 @@ public final class RobotControl {
         app.changed()
     }
 
+    public func setMotionV2(_ on: Bool) {
+        motionV2 = on
+        motionAnnounced = nil
+        keep(on, ControlPref.motionV2)
+    }
+
+    public func setMotionPreset(_ preset: String) {
+        motionPreset = MotionPresets.clean(preset)
+        prefs.set(motionPreset, ControlPref.motionPreset)
+        app.changed()
+    }
+
     private func keep(_ on: Bool, _ key: String) {
         prefs.set(on, key)
         app.changed()
@@ -167,6 +188,7 @@ public final class RobotControl {
         worksSupported = true
         tableSupported = true
         workFiles = nil
+        motionAnnounced = nil
         link.reset()
     }
 
@@ -681,6 +703,16 @@ public final class RobotControl {
                 let list = try await client.claims()
                 guard client === app.client else { return }
                 claims = list
+            } catch {
+                if (error as? ApiError)?.isSessionProblem == true && client === app.client { app.sessionEnded(); return }
+            }
+        }
+        // only asked while the option is on
+        if motionV2 {
+            do {
+                let announced = try await client.refreshMotionCapability()
+                guard client === app.client else { return }
+                motionAnnounced = announced
             } catch {
                 if (error as? ApiError)?.isSessionProblem == true && client === app.client { app.sessionEnded(); return }
             }
