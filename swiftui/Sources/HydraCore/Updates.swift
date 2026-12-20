@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - the notice of a newer version: off by default, asked by the person, nothing downloaded or installed.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 public enum VersionNotice: Equatable, Sendable {

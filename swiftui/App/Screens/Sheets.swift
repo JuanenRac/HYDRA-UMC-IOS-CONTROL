@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - the sheets: search of servers, pairing, security of the connection, help and about.
 // Their close button is on the left: the top right corner belongs to the STOP.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import SwiftUI
 import AVFoundation
 import UIKit

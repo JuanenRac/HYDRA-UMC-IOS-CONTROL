@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - the Control page: one robot, its run and safe mode, its reservation, the jog by steps and held, HOME/RESET, speed, outputs and works.
 // The rules are in HydraCore (Control.swift); this file only shows them and asks the questions. The round STOP stays at the bottom whatever the page shows.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import SwiftUI
 import UIKit
 import HydraCore

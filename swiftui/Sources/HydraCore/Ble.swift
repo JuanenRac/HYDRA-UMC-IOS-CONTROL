@@ -1,7 +1,7 @@
 // HYDRA-UMC-IOS-CONTROL - Bluetooth LE to a HYDRA-UMC device: the contract, the cutting of messages into frames, and a client that reads the state the device
 // notifies and sends commands with an acknowledgement. The link itself (CoreBluetooth) lives in the app; here it is a protocol, so every rule is tested
 // against a simulated link. Experimental: nothing here has run against a real device.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 public enum BleContract {

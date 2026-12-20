@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - what the screens observe: the controller of HydraCore, the language, the search of servers and the haptic of the STOP.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import SwiftUI
 import UIKit
 import HydraCore

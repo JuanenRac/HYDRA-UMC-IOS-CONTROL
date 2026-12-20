@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - what the app does for the Cameras and Alerts pages, the 3D viewer and the push notifications of a server.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 public enum PushTokenAnswer: Equatable, Sendable {

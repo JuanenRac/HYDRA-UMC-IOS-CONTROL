@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - the global STOP as it is drawn: the one at the top (on every screen), the round one of Control, and its answer.
 // One tap, no confirmation, never disabled.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import SwiftUI
 import HydraCore
 

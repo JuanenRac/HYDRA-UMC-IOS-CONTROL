@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - Bluetooth LE: the frames, the client and its reconnection, against a simulated link. Nothing here ran on a real device.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import XCTest
 @testable import HydraCore
 

@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - the help by topic and level with its search, and the diagnostic report a person can share.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 public enum HelpTopic: String, CaseIterable, Identifiable, Sendable {

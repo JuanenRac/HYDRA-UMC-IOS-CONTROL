@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - the push notifications of a server (Firebase Cloud Messaging over APNs). They only inform: no category and no
 // action is registered, so nothing can be commanded from one. A build without GoogleService-Info.plist never starts Firebase.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import FirebaseCore
 import FirebaseMessaging
 import HydraCore

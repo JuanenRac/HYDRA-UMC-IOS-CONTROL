@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - the pages of the account and of the administration: the second sign-in step, the access options of the server, the audit record,
 // who connects, the ecosystem, the assistant and the check of the connection. The rules of the published app, without a screen.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 import CryptoKit
 

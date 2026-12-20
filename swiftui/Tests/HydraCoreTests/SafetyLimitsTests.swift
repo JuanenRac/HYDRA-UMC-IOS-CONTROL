@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - the safety limits of the server: the reading of the answer, the body of a change, the changes that ask first and the reinforced confirmation.
 // All data is invented.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import XCTest
 @testable import HydraCore
 

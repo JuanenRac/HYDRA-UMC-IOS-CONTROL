@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - Home: one line that says how the cell is, two figures, the next steps, the robots and the load of the server.
 // The same page as the Android app.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import SwiftUI
 import HydraCore
 

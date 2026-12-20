@@ -2,7 +2,7 @@
 // "Pressable" is proven with a real touch at the place of the button on the screen and the answer it brings, whatever window is on top there.
 // (`isHittable` of XCTest is not used for the top STOP: it answers false for a button of a second window that a touch does reach.)
 // The app runs with the pretend server of the debug build: nothing leaves the simulator.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import XCTest
 
 final class StopUITests: XCTestCase {

@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- The name and e-mail of the author are now in the file headers.
+
 - The README figures state the current number of automated tests.
 
 - **Moves with presets (motion request of version 2.0), off by default:** the control settings have the switch and the preset (slow, medium or fast). With it on, and only when the server announces the capability, plain jogs, the joints and the reset of the arm go out as `POST /api/robot/{id}/motion`; the server clips them to the limits of the machine. Jogs that move an axis and carry joints solved by the phone, the XY table and STOP are sent as before. The same rules as the Android app. The texts are in the eight languages. New tests in `MotionPresetsTests`. Evidence: the continuous integration and a pretend server only.

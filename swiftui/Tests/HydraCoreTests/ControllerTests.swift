@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - first use, sign-in with its second factor, the saved session and its lock, TLS rules and pairing.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import XCTest
 @testable import HydraCore
 

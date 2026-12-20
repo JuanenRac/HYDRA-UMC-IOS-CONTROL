@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - the second step of the sign-in, the options of the server, the audit record, who connects, the ecosystem, the assistant and the check of the connection.
 // All data is invented.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import XCTest
 import CryptoKit
 @testable import HydraCore

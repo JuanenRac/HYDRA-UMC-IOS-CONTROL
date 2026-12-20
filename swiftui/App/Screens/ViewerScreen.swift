@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - the 3D viewer of the server (STUDIO's) for one robot. Nothing it keeps survives it, it stays on the address of
 // the server, and the round STOP is under it. It is not loaded while the app is in the background.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import SwiftUI
 import UIKit
 import WebKit

@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - the texts of the app in eight languages (one JSON table each, with the same keys).
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 public struct Translator {

@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - doubles of the phone and of the server for the tests. All data is invented.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 @testable import HydraCore
 

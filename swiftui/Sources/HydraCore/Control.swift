@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - what the Control screen does: the commands of a robot, its reservation, the jog (by steps and held), HOME/RESET and the works.
 // The global STOP is not here (Stop.swift): nothing of this file can block it. Every motion is gated before it leaves the phone; the server checks again.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 public enum ControlPref {

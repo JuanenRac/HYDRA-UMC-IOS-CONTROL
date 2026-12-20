@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - the state of the cell as the server tells it: the settings tree (kept as it came), what is read from it, the copy
 // saved on the phone, the line of the Home screen and the progress of a CAN flash. The same rules as the published apps.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 /// One robot as the screens show it.

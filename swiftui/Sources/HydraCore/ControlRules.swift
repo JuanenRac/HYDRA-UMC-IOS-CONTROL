@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - the rules of control: what may be sent, when and with which limits. No screen and no network here; the same rules as the published app.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 /// The constants of docs/robot_command_contract.json. A test reads that file and fails when one differs.

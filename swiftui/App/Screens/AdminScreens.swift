@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - the pages of the account and of the administration, opened from More: second sign-in step, options of the server, audit record, who connects,
 // ecosystem, assistant, check of the connection, log of the session and Bluetooth. Each reads on request; nothing here moves a robot.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import SwiftUI
 import UIKit
 import HydraCore

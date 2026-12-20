@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - the camera stream of the phone, with the same certificate rules as the requests and no redirect followed.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 import HydraCore
 

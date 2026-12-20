@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - the live link of the phone (a WebSocket with the same certificate rules as the requests) and the file of the saved state.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 import HydraCore
 

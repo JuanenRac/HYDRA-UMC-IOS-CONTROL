@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - the calls to HYDRA-UMC-SERVER: scheme, sign-in, session renewal, global stop. The same contract as the published app.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 public struct HttpRequest: Sendable {

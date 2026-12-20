@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - the kinematics of the Parol6 arm, as the studio and the published app solve a Cartesian jog.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 public enum Parol6 {
