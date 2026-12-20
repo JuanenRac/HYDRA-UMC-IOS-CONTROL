@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // swift-tools-version:5.9
 // HYDRA-UMC-IOS-CONTROL - the rules of the native iPhone app (server link, sign-in, session, global STOP, languages) in a package with no UIKit or SwiftUI, so they are tested without a phone.
 import PackageDescription

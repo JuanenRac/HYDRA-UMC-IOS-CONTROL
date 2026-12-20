@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - dictation for the assistant: what is said is written into the text box, on the device unless the person allows Apple's online recognition.
 // Nothing is sent to the server by it: the person reads the text and presses Send.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import AVFoundation
 import Foundation
 import Speech

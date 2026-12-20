@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - the notices of the phone (what it saw while open and the messages it received), and the fault record and board
 // health the server keeps. The same rules as the Android app.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 public enum NoticeGroup: String, CaseIterable, Sendable { case robots, server, jobs }

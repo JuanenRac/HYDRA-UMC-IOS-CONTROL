@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - the notification the phone itself raises when a job finishes: off until the person turns it on, rationed, and only
 // information. The phone sees a job end only while the app is running, so this is not a promise to tell from the background.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 @MainActor

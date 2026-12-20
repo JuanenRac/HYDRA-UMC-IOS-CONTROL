@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - how the app reaches the server and what it trusts: HTTPS first, plain HTTP only when allowed, and certificate fingerprints kept per server.
 // The same rules as the published app (SDK, tls_settings).
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 public enum TlsPolicy {

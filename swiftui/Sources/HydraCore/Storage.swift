@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - what is kept on the phone. The session lives only in the secure store; the rules are those of the published app (SDK, session_store).
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 /// Secure key/value storage of the phone (the Keychain).

@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - the live state: the socket and its retries, changes of one robot, the saved copy, no connection, the line of Home.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import XCTest
 @testable import HydraCore
 

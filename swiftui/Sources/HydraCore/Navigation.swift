@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - the bottom bar of the app (the same five places as the Android app) and the geometry of the STOP.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 public enum MainTab: String, CaseIterable, Identifiable, Sendable {

@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - a pretend server and phone for the interface tests and the screenshots. Compiled only in debug builds; no release build can start it.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 #if DEBUG
 import Foundation
 import HydraCore

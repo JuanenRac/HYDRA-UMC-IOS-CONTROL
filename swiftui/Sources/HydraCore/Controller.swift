@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - the state of the app and what changes it: first use, sign-in, the saved session and its lock, pairing and the global STOP. No screen here.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 /// Face ID or Touch ID. Biometrics only: there is no passcode way around the lock, as in the published app.

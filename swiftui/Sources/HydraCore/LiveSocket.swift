@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - the live link (`/ws`): the token travels as a subprotocol, a lost link is retried with growing pauses and a refused
 // token (close 1008) is reported once and not retried. The same rules as the published app (SDK, hydra_websocket).
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 public enum LinkStatus: Equatable, Sendable { case connecting, connected, disconnected }

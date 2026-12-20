@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - the app against the pretend server of the family, over real sockets: sign-in, live state, reservation, jog and STOP.
 // Needs swiftui/bench/hydra_ws_bench.py running and HYDRA_BENCH_URL=host:port; without it the tests are skipped, unless HYDRA_BENCH_REQUIRED=1.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import XCTest
 @testable import HydraCore
 

@@ -3,7 +3,7 @@
 // Only the moves the request carries exactly are translated (the joints, a plain jog, a jog of amount zero that only carries the joints and the reset
 // of the arm); a jog that moves an axis and carries joints solved by this phone and the moves of the XY table keep using version 1, and STOP never goes
 // through here. The server clips the request to the presets of the machine; nothing is clipped here. The same rules as the Android app and STUDIO.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 public enum MotionPresets {

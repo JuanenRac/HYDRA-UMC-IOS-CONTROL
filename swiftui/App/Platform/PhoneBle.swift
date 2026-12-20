@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - Bluetooth LE of the phone (CoreBluetooth): the search of HYDRA-UMC devices and the link the client of HydraCore talks through.
 // Experimental: it has been written against the contract and the simulated link of HydraCore, and has not run against a real device.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import CoreBluetooth
 import Foundation
 import HydraCore

@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - the global STOP: one tap, no confirmation, every robot. It waits for nothing, no reservation or mode blocks it, and while no answer came the app says so.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 /// A robot of the installation, as far as the stop needs to know it.

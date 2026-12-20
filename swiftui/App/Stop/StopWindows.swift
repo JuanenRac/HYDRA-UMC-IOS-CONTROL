@@ -1,7 +1,7 @@
 // HYDRA-UMC-IOS-CONTROL - the STOP lives in windows of its own, above alerts, sheets, menus and full-screen pages, so a press is never taken by a dialog.
 // Each window is only as large as what it shows, so everything else stays pressable. A close or cancel button of a sheet goes on the left for that reason.
 // (The windows of the system, such as a permission question or Face ID, stay above any app.)
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import SwiftUI
 import UIKit
 import HydraCore

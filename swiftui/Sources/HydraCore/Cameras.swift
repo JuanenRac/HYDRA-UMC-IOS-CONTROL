@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - the live camera picture: which camera belongs to a robot, the frames of the MJPEG stream and the player that
 // opens it again after an end, a refusal or a silence. The same rules as the published apps.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 public extension CellState {

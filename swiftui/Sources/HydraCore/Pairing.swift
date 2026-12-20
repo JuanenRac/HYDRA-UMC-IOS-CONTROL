@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - the pairing link of the admin page of the server (hydra-umc://pair?host=..&port=..&fp=..&name=..). The fingerprint is required.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 public struct PairingOffer: Equatable, Sendable {

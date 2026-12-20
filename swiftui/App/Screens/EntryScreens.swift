@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - what is seen before the app is in use: start, first use, the lock and the sign-in.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import SwiftUI
 import HydraCore
 

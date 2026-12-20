@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - the motion request of version 2.0: what each command becomes, and that it is only sent with the option on and the capability
 // announced. The same cases as the Android app.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import XCTest
 @testable import HydraCore
 

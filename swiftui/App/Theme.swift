@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - the look: near-black backdrop, raised cards with a thin border, the metallic blue of HYDRA-UMC, amber and red only for attention.
 // The same colours, type scale and pieces as the Android app.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import SwiftUI
 
 extension Color {

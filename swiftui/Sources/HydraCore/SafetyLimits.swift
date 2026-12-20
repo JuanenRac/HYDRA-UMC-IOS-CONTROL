@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - the safety limits of the server an administrator can read and change.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 //
 // The limits every client is held to (GET /api/safety-limits, changed by an administrator with PUT /api/admin/safety-limits): the size of a jog, the
 // arming of the jog, the hottest bed, the controller id of a reservation, how often a stream of jogs is audited and the motion request of version 2.0

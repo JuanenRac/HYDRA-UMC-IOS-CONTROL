@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - looking for servers on the local network: which subnets to walk, and the walk. The probe only reads `GET /api/hydra-info`, never with a session.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 public enum Discovery {

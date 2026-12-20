@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - the continuous jog held by a dead-man: jogStart, a heartbeat while the control is held, jogStop on release. It stops by itself when the link does not answer.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 public struct DeadManSettings: Sendable {

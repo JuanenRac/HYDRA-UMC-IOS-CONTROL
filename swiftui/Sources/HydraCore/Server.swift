@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - what a server is: its address, and what the app keeps about the ones it used.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 public enum HostRules {

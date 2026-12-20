@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - the iPhone and iPad app of HYDRA-UMC.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import SwiftUI
 import HydraCore
 

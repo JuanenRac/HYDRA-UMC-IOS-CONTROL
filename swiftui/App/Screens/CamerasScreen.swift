@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - the Cameras page: the robot, the switch of its camera and the live picture. The picture is downloaded only
 // while this page is in front.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import SwiftUI
 import UIKit
 import HydraCore

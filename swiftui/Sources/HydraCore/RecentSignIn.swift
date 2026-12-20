@@ -1,6 +1,6 @@
 // The recent sign-in asked before the flash with a signed update manifest is turned on: the password and a one-time code, as the web app asks.
 // The server always asks for both for this switch, whatever its update switches say.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 
 public struct SignInNeeds: Equatable, Sendable {

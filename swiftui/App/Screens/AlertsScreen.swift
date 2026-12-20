@@ -1,6 +1,6 @@
 // HYDRA-UMC-IOS-CONTROL - the Alerts page: what the phone saw and received, and the fault record and board health of the server.
 // The same page as the Android app.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import SwiftUI
 import HydraCore
 

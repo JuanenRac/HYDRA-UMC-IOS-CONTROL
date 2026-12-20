@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - the notification of a finished job: off as shipped, refused permission keeps it off, and rationed.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import XCTest
 @testable import HydraCore
 

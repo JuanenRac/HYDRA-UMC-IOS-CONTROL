@@ -1,5 +1,5 @@
 // HYDRA-UMC-IOS-CONTROL - what needs the phone: HTTP with the certificate rules, the Keychain, the preferences, Face ID / Touch ID and the network interfaces.
-// Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
 import CryptoKit
 import LocalAuthentication
