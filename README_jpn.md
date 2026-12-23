@@ -20,7 +20,7 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/Language-Swift-F05138.svg" alt="Language">
   <img src="https://img.shields.io/badge/Platform-iOS-000000.svg" alt="Platform">
   <img src="https://img.shields.io/badge/Tests-224%20passing-2ea44f.svg" alt="Tests">
-  <img src="https://img.shields.io/badge/Version-0.4.2-0f6cbd.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Version-0.4.3-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-functional-0F6CBD.svg" alt="Maturity">
 </p>
 
@@ -36,7 +36,7 @@ SwiftUI で書かれた iPhone / iPad アプリです。稼働中の [HYDRA-UMC-
 
 | | |
 |---|---|
-| バージョン | `0.4.2` |
+| バージョン | `0.4.3` |
 | 成熟度 | 機能する |
 | テスト | 224 (`swift test --package-path swiftui`) |
 | 技術 | Swift 5.9 / SwiftUI |
