@@ -46,7 +46,7 @@ targets:
       path: Generated/Info.plist
       properties:
         CFBundleDisplayName: HYDRA-UMC
-        CFBundleShortVersionString: "0.4.2"
+        CFBundleShortVersionString: "0.4.3"
         CFBundleVersion: "4"
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, es, de, fr, it, ja, zh-Hans, pt-PT]
@@ -67,7 +67,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.hydraumc.hydraUmcControl.native
-        MARKETING_VERSION: "0.4.2"
+        MARKETING_VERSION: "0.4.3"
         CURRENT_PROJECT_VERSION: "4"
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1,2"
