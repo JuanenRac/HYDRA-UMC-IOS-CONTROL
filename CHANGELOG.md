@@ -8,6 +8,11 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- The SDK is pinned to its release 0.8.0.2: every reference to HYDRA-UMC-SDK in this repository names the tag v0.8.0.2.
+- The server answers of the tests are copied again from that release of the SDK (they add the operator PIN routes).
+- The copy of the document policy takes the canonical text of the SDK: a `package.json` that does not hold what is expected is refused with a message instead of raising.
+- `bump_version.py` takes the shared text that hands the bump over to the shared utility once the version has four parts.
+- The lock of the shared tools records the current text of the shared files.
 - The lock of the shared tools records the current text of `tools/status_lights.py` and `tools/universal_readme_check.py`.
 - The name and e-mail of the author are now in the file headers.
 
