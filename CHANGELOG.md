@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A jog of the arm starts where its joints put the tool,** not at the stored position: after HOME or after turning the base, a small step no longer swings the base or the shoulder. A step that would swing a joint more than 20 degrees is not sent.
+- **A model this app has no kinematics for is not jogged in X, Y, Z:** the app says so and sends nothing. Turning the base of a Parol6 also sends the new position.
+
 - READMEs: the safety note says which real machines motion commands have moved (a 3D printer and a pick and place machine, not a CNC or a laser).
 
 ### Changed

@@ -233,6 +233,8 @@
  "errHomeRejected": "Il server ha rifiutato il comando {command} e il robot non si è mosso: la posa non è la posa di casa del suo modello, oppure un giunto uscirebbe dal suo intervallo.",
  "errJogNotArmed": "Il jog non è armato per questo robot: armalo prima.",
  "errJogOutOfReach": "Questo movimento è fuori dalla portata del robot: non è stato inviato alcun comando.",
+ "errJogNoKinematics": "Questa app non sa calcolare X, Y e Z per questo modello: muovi i suoi giunti.",
+ "errJogSwing": "Questo passo farebbe ruotare troppo un giunto: non è stato inviato alcun comando.",
  "errJogOverLimit": "Jog rifiutato: il passo supera il limite di {limit} impostato dal server per questo modello. Non è stato inviato niente.",
  "errLoginFailed": "Accesso non riuscito: il server ha rifiutato le credenziali",
  "errNoAnswer": "Il server non ha risposto. Controlla indirizzo, porta e rete.",

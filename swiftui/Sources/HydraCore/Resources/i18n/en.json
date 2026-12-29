@@ -233,6 +233,8 @@
  "errHomeRejected": "The server refused the {command} command and the robot did not move: the pose is not the home pose of its model, or a joint would leave its range.",
  "errJogNotArmed": "The jog is not armed for this robot: arm it first.",
  "errJogOutOfReach": "That move is outside the robot's reach: nothing was sent.",
+ "errJogNoKinematics": "This app cannot work out X, Y and Z for this model: move its joints instead.",
+ "errJogSwing": "That step would swing a joint too far: nothing was sent.",
  "errJogOverLimit": "Jog refused: the step is above the limit of {limit} set by the server for this model. Nothing was sent.",
  "errLoginFailed": "Login failed: server rejected credentials",
  "errNoAnswer": "The server did not answer. Check the address, the port and the network.",

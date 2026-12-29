@@ -233,6 +233,8 @@
  "errHomeRejected": "服务器拒绝了 {command} 指令，机器人没有移动：该姿态不是此型号的原点姿态，或某个关节会超出其范围。",
  "errJogNotArmed": "该机器人的点动未解锁：请先解锁。",
  "errJogOutOfReach": "该动作超出机器人的工作范围：未发送任何指令。",
+ "errJogNoKinematics": "本应用无法为该型号计算 X、Y、Z：请改为移动关节。",
+ "errJogSwing": "该步进会使某个关节转动过大：未发送任何指令。",
  "errJogOverLimit": "点动被拒绝：步长超过服务器为该型号设定的上限 {limit}。未发送任何内容。",
  "errLoginFailed": "登录失败：服务器拒绝了凭据",
  "errNoAnswer": "服务器没有响应。请检查地址、端口和网络。",

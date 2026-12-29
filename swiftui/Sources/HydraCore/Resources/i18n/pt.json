@@ -233,6 +233,8 @@
  "errHomeRejected": "O servidor recusou o comando {command} e o robô não se moveu: a pose não é a pose de casa do seu modelo, ou uma articulação sairia do seu intervalo.",
  "errJogNotArmed": "O jog não está armado para este robô: arme-o primeiro.",
  "errJogOutOfReach": "Este movimento está fora do alcance do robô: não foi enviado nada.",
+ "errJogNoKinematics": "Esta aplicação não sabe calcular X, Y e Z para este modelo: mova as articulações.",
+ "errJogSwing": "Esse passo rodaria demasiado uma articulação: não foi enviado nada.",
  "errJogOverLimit": "Jog recusado: o passo ultrapassa o limite de {limit} definido pelo servidor para este modelo. Não foi enviado nada.",
  "errLoginFailed": "O início de sessão falhou: o servidor rejeitou as credenciais",
  "errNoAnswer": "O servidor não respondeu. Verifique o endereço, a porta e a rede.",

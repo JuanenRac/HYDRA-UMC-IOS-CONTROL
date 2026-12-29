@@ -233,6 +233,8 @@
  "errHomeRejected": "Le serveur a refusé la commande {command} et le robot n’a pas bougé : la pose n’est pas la pose d’origine de son modèle, ou une articulation sortirait de sa plage.",
  "errJogNotArmed": "Le jog n'est pas armé pour ce robot : armez-le d'abord.",
  "errJogOutOfReach": "Ce mouvement est hors de portée du robot : rien n'a été envoyé.",
+ "errJogNoKinematics": "Cette application ne sait pas calculer X, Y et Z pour ce modèle : déplacez ses articulations.",
+ "errJogSwing": "Ce pas ferait trop pivoter une articulation : rien n'a été envoyé.",
  "errJogOverLimit": "Jog refusé : le pas dépasse la limite de {limit} fixée par le serveur pour ce modèle. Rien n'a été envoyé.",
  "errLoginFailed": "Échec de connexion : le serveur a rejeté les identifiants",
  "errNoAnswer": "Le serveur n'a pas répondu. Vérifiez l'adresse, le port et le réseau.",

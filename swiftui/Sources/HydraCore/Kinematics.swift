@@ -77,6 +77,15 @@ public enum Parol6 {
         return ((p[0] * p[0] + p[2] * p[2]).squareRoot(), p[1])
     }
 
+    /// Forward kinematics: {x, y, z, a, b, c} of the tool for these joints (j1...j6, degrees). A jog starts here:
+    /// the position the server stores may be older than the joints.
+    public static func cartesian(_ joints: [Double]) -> [Double] {
+        let p = position([joints[0], joints[1], joints[2], 0, 0, 0])
+        let radius = (p[0] * p[0] + p[2] * p[2]).squareRoot() * 1000
+        let j1 = joints[0] * Double.pi / 180
+        return [radius * cos(j1), radius * sin(j1), p[1] * 1000 - zOffsetMm, joints[3], joints[4], joints[5]]
+    }
+
     private static func clamp(_ v: Double, _ name: String) -> Double {
         let limit = limits[name]!
         return min(limit.high, max(limit.low, v))
