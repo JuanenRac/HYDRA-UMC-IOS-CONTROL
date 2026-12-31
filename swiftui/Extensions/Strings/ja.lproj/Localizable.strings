@@ -13,3 +13,4 @@
 "watch.stop.sent" = "STOP を要求しました";
 "watch.stop.refused" = "iPhone が STOP を受け付けませんでした";
 "watch.stop.unreachable" = "iPhone に接続できません。STOP は送信されていません。";
+"watch.stop.unconfirmed" = "iPhone から応答がありません。STOP は確認されていません。もう一度押すか、物理の非常停止を使ってください。";

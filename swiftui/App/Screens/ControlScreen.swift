@@ -14,7 +14,7 @@ struct ControlView: View {
     @State private var viewerOpen = false
 
     enum Ask: String, Identifiable {
-        case play, takeOver
+        case play, restart, takeOver, release
         var id: String { rawValue }
     }
 
@@ -37,8 +37,22 @@ struct ControlView: View {
                         }
                     }
                 }
+                if model.controller.globalStopLatched { latched }
+                if !control.liveData && control.selected != nil {
+                    Panel(tint: Theme.amber) { Text(model.tr("errStaleData")).font(.system(size: 13, weight: .semibold)) }
+                        .accessibilityIdentifier("control-stale")
+                }
                 if let robot = control.selected {
                     content(robot)
+                } else if control.selectedGone {
+                    Panel(tint: Theme.amber) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(model.tr("controlRobotGone")).font(.system(size: 13, weight: .semibold))
+                            ForEach(model.controller.robots) { robot in
+                                Button(robot.name) { control.select(robot.robotId) }
+                            }
+                        }
+                    }
                 } else {
                     Text(model.tr("controlNoRobots")).font(.system(size: 13)).foregroundColor(Theme.muted)
                 }
@@ -72,9 +86,40 @@ struct ControlView: View {
         .fullScreenCover(isPresented: $viewerOpen) { ViewerScreen(robotId: control.selected?.robotId) }
     }
 
+    private var latched: some View {
+        Panel(tint: Theme.alert) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(model.tr("errGlobalStopOn")).font(.system(size: 13, weight: .semibold))
+                if control.role == "admin" && !control.listenOnly {
+                    Button(model.tr("globalStopReleaseButton")) {
+                        control.interrupt()
+                        ask = .release
+                    }
+                    .disabled(model.controller.releasingGlobalStop)
+                    .accessibilityIdentifier("global-stop-release")
+                }
+            }
+        }
+    }
+
+    /// What the questions add when more than the named robot is going to move.
+    private func combinedNote(_ robotId: Int) -> String {
+        let names = control.movingRobotNames(robotId)
+        return names.count > 1 ? "\n" + model.tr("combinedMoves", ["robots": names.joined(separator: ", ")]) : ""
+    }
+
     private func question(_ which: Ask) -> Alert {
         let robot = control.selected
         switch which {
+        case .release:
+            return Alert(title: Text(model.tr("globalStopReleaseButton")), message: Text(model.tr("globalStopReleaseQuestion")),
+                         primaryButton: .destructive(Text(model.tr("globalStopReleaseButton"))) { Task { await model.controller.releaseGlobalStop() } },
+                         secondaryButton: .cancel(Text(model.tr("commonCancel"))))
+        case .restart:
+            let id = robot?.robotId ?? -1
+            return Alert(title: Text(model.tr("restartFromFirstTitle")), message: Text(model.tr("restartFromFirstMessage", ["robot": robot?.name ?? ""]) + combinedNote(id)),
+                         primaryButton: .default(Text(model.tr("restartFromFirst"))) { if control.selected?.robotId == id { control.restartFromFirstPoint() } },
+                         secondaryButton: .cancel(Text(model.tr("commonCancel"))))
         case .play:
             let id = robot?.robotId ?? -1
             let reservation: String
@@ -86,7 +131,7 @@ struct ControlView: View {
             let speed = max(0, Int((robot?.speed ?? 0).rounded()))
             let text = model.tr("playConfirmMessage", ["robot": robot?.name ?? "", "points": String(control.recordedPoints(of: id)), "speed": String(speed), "reservation": reservation])
             // the question is only good for the robot it names
-            return Alert(title: Text(model.tr("playConfirmTitle")), message: Text(text),
+            return Alert(title: Text(model.tr("playConfirmTitle")), message: Text(text + combinedNote(id)),
                          primaryButton: .default(Text(model.tr("playConfirmStart"))) { if control.selected?.robotId == id { control.play() } },
                          secondaryButton: .cancel(Text(model.tr("commonCancel"))))
         case .takeOver:
@@ -114,7 +159,13 @@ struct ControlView: View {
         access(robot, listen: listen)
         jogPanel(robot, listen: listen)
         if control.homeResetEnabled && !listen { homeReset(robot) }
-        if control.deadManEnabled && !listen { deadMan(robot) }
+        if control.deadManEnabled && !listen {
+            if control.continuousJogOffered {
+                deadMan(robot)
+            } else {
+                Panel { Text(model.tr("deadManBlockedNotSupported")).font(.system(size: 12)).foregroundColor(Theme.muted) }
+            }
+        }
         VStack(alignment: .leading, spacing: 12) {
             SpeedPanel(robot: robot).id(robot.id)
             outputs(robot)
@@ -144,6 +195,11 @@ struct ControlView: View {
                 if robot.hasXYTable {
                     Text(String(format: "XY  %.1f   %.1f", robot.xyX, robot.xyY)).font(.system(size: 14, design: .monospaced)).foregroundColor(Theme.muted)
                 }
+                if control.movingRobotNames(robot.robotId).count > 1 {
+                    Text(model.tr("combinedWithLabel", ["robots": control.movingRobotNames(robot.robotId).dropFirst().joined(separator: ", ")]))
+                        .font(.system(size: 12)).foregroundColor(Theme.amber)
+                }
+                if robot.isPaused { Text(model.tr("robotPaused")).font(.system(size: 12, weight: .bold)).foregroundColor(Theme.amber) }
                 if !robot.online { Text(model.tr("robotOffline")).font(.system(size: 12)).foregroundColor(Theme.amber) }
                 if !robot.enabled { Text(model.tr("robotSafeMode", ["name": robot.name])).font(.system(size: 12)).foregroundColor(Theme.amber) }
             }
@@ -154,16 +210,27 @@ struct ControlView: View {
         let maySwitch = robot.enabled || (control.role == "admin" && !listen)
         return VStack(spacing: 10) {
             HStack(spacing: 10) {
-                Button("PLAY") {
-                    control.interrupt()
-                    if playNeedsConfirmation(askBeforePlay: control.confirmPlay, robotIsPlaying: robot.isPlaying) { ask = .play } else { control.play() }
-                }
-                .buttonStyle(PrimaryButtonStyle())
-                .disabled(listen || !robot.online || !robot.enabled)
-                .accessibilityIdentifier("control-play")
-                Button("PAUSE") { control.togglePause() }
+                // paused: going on is one button, starting over from the first point is another one, which always asks
+                if robot.isPaused {
+                    Button(model.tr("restartFromFirst")) {
+                        control.interrupt()
+                        ask = .restart
+                    }
+                    .buttonStyle(PrimaryButtonStyle(secondary: true))
+                    .disabled(listen || !robot.online || !robot.enabled || !control.liveData || control.workBusy)
+                    .accessibilityIdentifier("control-restart")
+                } else {
+                    Button(model.tr("controlPlay")) {
+                        control.interrupt()
+                        if playNeedsConfirmation(askBeforePlay: control.confirmPlay, movingRobots: control.movingRobotNames(robot.robotId).count) { ask = .play } else { control.play() }
+                    }
                     .buttonStyle(PrimaryButtonStyle())
-                    .disabled(listen || !robot.online || !robot.isPlaying)
+                    .disabled(listen || !robot.online || !robot.enabled || robot.isPlaying || !control.liveData || control.workBusy)
+                    .accessibilityIdentifier("control-play")
+                }
+                Button(model.tr(robot.isPaused ? "controlResume" : "controlPause")) { control.togglePause() }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .disabled(listen || !robot.online || !robot.isPlaying || control.pausePending.contains(robot.robotId))
                     .accessibilityIdentifier("control-pause")
             }
             // a long press, as in the published app; a screen reader activates it directly
@@ -219,7 +286,7 @@ struct ControlView: View {
 
     private func jogPanel(_ robot: RobotInfo, listen: Bool) -> some View {
         let id = robot.robotId
-        let enabled = !listen && robot.online && robot.enabled && !robot.isMoving && !control.jogNeedsArming(id)
+        let enabled = !listen && robot.online && robot.enabled && !robot.isMoving && !control.jogNeedsArming(id) && control.liveData
         let rows: [[(String, Int, Int, String)]] = [
             [("↖", -1, 1, "jogNorthWest"), ("↑", 0, 1, "jogNorth"), ("↗", 1, 1, "jogNorthEast")],
             [("←", -1, 0, "jogWest"), ("", 0, 0, ""), ("→", 1, 0, "jogEast")],
@@ -292,7 +359,8 @@ struct ControlView: View {
                 Panel(tint: Theme.amber) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(homeStep == 1 ? model.tr("homeResetStep1Title", ["robot": robot.name]) : model.tr("homeResetStep2Title")).font(.system(size: 14, weight: .bold))
-                        Text(homeStep == 1 ? model.tr("homeResetStep1Message") : model.tr("homeResetStep2Message", ["robot": robot.name])).font(.system(size: 13))
+                        Text((homeStep == 1 ? model.tr("homeResetStep1Message") : model.tr("homeResetStep2Message", ["robot": robot.name])) + combinedNote(robot.robotId))
+                            .font(.system(size: 13))
                         HStack {
                             Button(model.tr("commonCancel")) { homeStep = 0 }.accessibilityIdentifier("home-reset-cancel")
                             Spacer()

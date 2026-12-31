@@ -1,3 +1,6 @@
 "NSLocalNetworkUsageDescription" = "Se conecta a tu servidor HYDRA-UMC en la red local.";
 "NSFaceIDUsageDescription" = "Confirma que eres tú antes de recuperar una sesión guardada.";
 "NSCameraUsageDescription" = "Lee el código QR de emparejamiento de tu servidor.";
+"NSBluetoothAlwaysUsageDescription" = "Lee por Bluetooth el estado de un equipo HYDRA-UMC cercano, solo cuando abres esa página.";
+"NSMicrophoneUsageDescription" = "Escucha mientras dictas una pregunta al asistente, solo cuando pulsas el micrófono.";
+"NSSpeechRecognitionUsageDescription" = "Convierte en texto lo que dictas al asistente; no se envía a ningún sitio hasta que pulsas Enviar.";

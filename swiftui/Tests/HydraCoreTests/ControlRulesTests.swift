@@ -147,9 +147,10 @@ final class ControlRulesTests: XCTestCase {
     }
 
     func testPlayAsksOnlyWhenItIsOnAndTheRobotIsNotPlaying() {
-        XCTAssertTrue(playNeedsConfirmation(askBeforePlay: true, robotIsPlaying: false))
-        XCTAssertFalse(playNeedsConfirmation(askBeforePlay: true, robotIsPlaying: true))
-        XCTAssertFalse(playNeedsConfirmation(askBeforePlay: false, robotIsPlaying: false))
+        XCTAssertTrue(playNeedsConfirmation(askBeforePlay: true, movingRobots: 1))
+        XCTAssertFalse(playNeedsConfirmation(askBeforePlay: false, movingRobots: 1))
+        // more than one robot moving always asks
+        XCTAssertTrue(playNeedsConfirmation(askBeforePlay: false, movingRobots: 2))
     }
 
     func testOnlyAReservationHeldHereAboutToEndIsRenewed() {

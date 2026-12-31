@@ -19,7 +19,7 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/UI-SwiftUI-0D96F6.svg" alt="UI">
   <img src="https://img.shields.io/badge/Language-Swift-F05138.svg" alt="Language">
   <img src="https://img.shields.io/badge/Platform-iOS-000000.svg" alt="Platform">
-  <img src="https://img.shields.io/badge/Tests-224%20passing-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-248%20passing-2ea44f.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.4.2-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-functional-0F6CBD.svg" alt="Maturity">
 </p>
@@ -38,7 +38,7 @@ Une application iPhone et iPad, écrite en SwiftUI, qui pilote les robots de la 
 |---|---|
 | Version | `0.4.2` |
 | Maturité | Fonctionnel |
-| Tests | 224 (`swift test --package-path swiftui`) |
+| Tests | 248 (`swift test --package-path swiftui`) |
 | Technologie | Swift 5.9 / SwiftUI |
 | Cible | Un iPhone ou un iPad |
 | Sur matériel réel | Simulé seulement : testé avec des émulateurs, des doubles de test ou des simulateurs ; aucune exécution sur du matériel réel n'est consignée pour cette version |
@@ -54,7 +54,7 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 | Domaine | État | Ce que cela veut dire ici |
 |---|---|---|
 | Logiciel | 🟡 | Fonctionne pour son usage principal ; la vérification d'honnêteté de ce README liste ce qui manque encore |
-| Tests | 🟡 | 224 tests automatiques consignés ; le nombre exact, ou un workflow qui les exécute à chaque modification, n'est pas encore confirmé |
+| Tests | 🟡 | 260 tests automatiques : 247 des règles s'exécutent sous Linux à chaque modification, les 12 d'écran et 1 test de banc serveur sous macOS seulement à la demande |
 | Matériel réel | 🟠 | Simulé seulement : testé avec des émulateurs, des doubles de test ou des simulateurs ; aucune exécution sur du matériel réel n'est consignée pour cette version |
 | Interface et protocoles | 🟡 | Les routes ou les messages proposés sont documentés et testés avec un client ; tous les clients ne les ont pas encore utilisés |
 | Intégration | 🟠 | Ses messages et ses routes sont vérifiés par rapport aux contrats partagés du SDK ; il n'a pas fonctionné avec l'équipement réel |
@@ -108,6 +108,7 @@ La barre du bas propose **Accueil** (état de la cellule, robots, charge du serv
 | `GET /api/hydra-info` | reconnaît un vrai serveur pendant la recherche |
 | `POST /api/robot/{id}/command`, `/claim`, `/release` | une petite commande pour un robot et sa réservation |
 | `POST /api/stop-all` | l'ARRÊT global |
+| `POST /api/stop-all/release` | lève l'ARRÊT global pour que les robots puissent bouger (administrateurs) |
 | WebSocket `/ws`, Bonjour `_hydra._tcp` | état en direct et découverte du serveur |
 
 ## 🚀 Démarrage rapide
@@ -123,7 +124,7 @@ cd swiftui && xcodegen generate    # makes the Xcode project from project.yml
 
 ## 🧪 Tests
 
-224 tests automatiques s'exécutent avec `swift test --package-path swiftui`. Ils n'ont besoin ni de matériel ni de rien en dehors de cette machine.
+248 tests automatiques s'exécutent avec `swift test --package-path swiftui`. Ils n'ont besoin ni de matériel ni de rien en dehors de cette machine.
 
 La CI exécute `HYDRA_UMC_CI=1 python tools/ci_validate.py`, qui vérifie le manifeste, les documents, les huit README et les images.
 
@@ -207,7 +208,7 @@ Ce projet fait partie de l'écosystème robotique HYDRA-UMC du même auteur (Jua
 - **[HYDRA-UMC-BRIDGE-UAV](https://github.com/JuanenRac/HYDRA-UMC-BRIDGE-UAV)** — frontière de coordination pour UAV équipés de caméra, avec un émetteur de commandes MAVLink (testé uniquement contre un émulateur).
 
 **Directement Liés**
-- **[HYDRA-UMC-WATCH](https://github.com/JuanenRac/HYDRA-UMC-WATCH)** — application compagnon WearOS avec des motifs d'alerte haptique et un relais vocal vers le téléphone jumelé (pas encore exécutée sur une montre physique) ; la compagne de poignet de HYDRA-UMC-ANDROID-CONTROL (WearOS uniquement ; l'app Apple Watch de cette application iOS est écrite mais pas encore compilée).
+- **[HYDRA-UMC-WATCH](https://github.com/JuanenRac/HYDRA-UMC-WATCH)** — application compagnon WearOS avec des motifs d'alerte haptique et un relais vocal vers le téléphone jumelé ; la compagne de poignet de HYDRA-UMC-ANDROID-CONTROL (WearOS uniquement ; l'app Apple Watch de cette application iOS est écrite mais pas encore compilée).
 - **[HYDRA-UMC-HIL-BRIDGE](https://github.com/JuanenRac/HYDRA-UMC-HIL-BRIDGE)** — routeur hardware-in-the-loop avec un verrouillage logiciel de collision entre simulation et matériel réel (testé sans matériel réel) ; le pont qui permet à cette application de contrôler à distance le jumeau numérique, hardware-in-the-loop.
 
 **Fait Également Partie de l'Écosystème**

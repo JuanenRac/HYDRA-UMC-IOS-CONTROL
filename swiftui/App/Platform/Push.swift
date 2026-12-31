@@ -62,6 +62,37 @@ final class PhoneNotifier: LocalNotifier {
     }
 }
 
+/// A little more time from the system for a STOP that is on its way when the person leaves the app.
+@MainActor
+final class PhoneBackground: BackgroundKeeper {
+    nonisolated init() {}
+
+    func begin() -> () -> Void {
+        let task = BackgroundTask()
+        task.start()
+        return { task.end() }
+    }
+}
+
+/// One stretch of extra time, ended once: by the work that is done or by the system when the time runs out.
+@MainActor
+private final class BackgroundTask {
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    func start() {
+        // the system calls this on the main thread
+        id = UIApplication.shared.beginBackgroundTask(withName: "hydra-stop") {
+            MainActor.assumeIsolated { self.end() }
+        }
+    }
+
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
+    }
+}
+
 /// Where a message goes. What arrives before the app is ready waits here.
 @MainActor
 enum PushInbox {

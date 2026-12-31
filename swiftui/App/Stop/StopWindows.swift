@@ -55,7 +55,8 @@ final class StopWindows {
         stop.frame = frame(StopLayout.button(screenWidth: Double(screen.width), safeTop: Double(insets.top), safeRight: Double(insets.right)))
         stop.isHidden = false
 
-        guard model.controller.stopUnconfirmed || model.controller.stopResult != nil else {
+        guard model.controller.stopUnconfirmed || model.controller.stopResult != nil
+                || (model.controller.screen == .main && !model.controller.control.unconfirmedStops.isEmpty) else {
             banner?.isHidden = true
             banner = nil
             return

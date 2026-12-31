@@ -5,7 +5,7 @@ import XCTest
 
 @MainActor
 final class HelpTests: XCTestCase {
-    func testEveryTopicHasItsTextsInEveryLanguage() {
+    func testEveryTopicHasItsTextsInEveryLanguage() async {
         for language in Translator.languages {
             let table = Translator.load(language)
             for topic in HelpTopic.allCases {
@@ -17,7 +17,7 @@ final class HelpTests: XCTestCase {
         }
     }
 
-    func testTheSearchAsksForEveryWord() {
+    func testTheSearchAsksForEveryWord() async {
         let english = Translator(language: "en")
         XCTAssertEqual(HelpTopic.search("", { english($0) }), HelpTopic.allCases)
         XCTAssertEqual(HelpTopic.search("MJPEG stream", { english($0) }), [.cameras])

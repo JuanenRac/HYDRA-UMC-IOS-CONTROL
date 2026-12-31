@@ -29,7 +29,7 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
   @Published var status = "idle"
   @Published var step = 0
   @Published var total = 0
-  /// What the last press of STOP came to: "", "sent", "refused" or "unreachable".
+  /// What the last press of STOP came to: "", "sent", "refused", "unreachable" (nothing left) or "unconfirmed" (left, no answer).
   @Published var stopResult = ""
   /// The last alert of the phone (its text is already in the language of the phone) and how serious it is: "CRITICAL", "WARNING" or "INFO".
   @Published var alertText = ""
@@ -88,7 +88,8 @@ final class PhoneLink: NSObject, ObservableObject, WCSessionDelegate {
     session.sendMessage(["stopRequestedAt": now], replyHandler: { reply in
       DispatchQueue.main.async { self.stopResult = (reply["accepted"] as? Bool ?? false) ? "sent" : "refused" }
     }, errorHandler: { _ in
-      DispatchQueue.main.async { self.stopResult = "unreachable" }
+      // the message left and nothing came back: the phone may or may not have stopped the robots
+      DispatchQueue.main.async { self.stopResult = "unconfirmed" }
     })
   }
 }

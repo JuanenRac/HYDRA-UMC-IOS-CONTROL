@@ -13,3 +13,4 @@
 "watch.stop.sent" = "STOP asked for";
 "watch.stop.refused" = "The phone did not accept the STOP";
 "watch.stop.unreachable" = "Phone not reachable. STOP was not sent.";
+"watch.stop.unconfirmed" = "No answer from the phone: STOP NOT confirmed. Press it again or use the physical E-stop.";

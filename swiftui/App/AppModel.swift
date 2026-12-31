@@ -16,6 +16,9 @@ final class AppModel: ObservableObject {
     @Published var formPort = String(ServerAddress.defaultPort)
     /// What the first-use screen asked the sign-in to open.
     @Published var loginAction: LoginAction?
+    /// STOP was touched on the lock screen: it asks before it is sent.
+    @Published var askLockedStop = false
+    private var announced = ""
 
     enum LoginAction { case search, scan }
 
@@ -46,13 +49,13 @@ final class AppModel: ObservableObject {
             let transport = UrlSessionTransport()
             real = transport
             streams = PhoneCameraStreams(trust: transport.trust)
-            made = HydraController(transport: transport, discoveryTransport: UrlSessionTransport(acceptAnyCertificate: true), secrets: KeychainSecrets(), prefs: DefaultsPrefs(), auth: PhoneAuth(), appVersion: AppModel.version, sockets: PhoneSockets(trust: transport.trust), cache: FileCacheStore(), push: FirebasePush.shared, localNotifier: PhoneNotifier.shared)
+            made = HydraController(transport: transport, discoveryTransport: UrlSessionTransport(acceptAnyCertificate: true), secrets: KeychainSecrets(), prefs: DefaultsPrefs(), auth: PhoneAuth(), appVersion: AppModel.version, sockets: PhoneSockets(trust: transport.trust), cache: FileCacheStore(), push: FirebasePush.shared, localNotifier: PhoneNotifier.shared, background: PhoneBackground())
         }
         #else
         let transport = UrlSessionTransport()
         real = transport
         streams = PhoneCameraStreams(trust: transport.trust)
-        made = HydraController(transport: transport, discoveryTransport: UrlSessionTransport(acceptAnyCertificate: true), secrets: KeychainSecrets(), prefs: DefaultsPrefs(), auth: PhoneAuth(), appVersion: AppModel.version, sockets: PhoneSockets(trust: transport.trust), cache: FileCacheStore(), push: FirebasePush.shared, localNotifier: PhoneNotifier.shared)
+        made = HydraController(transport: transport, discoveryTransport: UrlSessionTransport(acceptAnyCertificate: true), secrets: KeychainSecrets(), prefs: DefaultsPrefs(), auth: PhoneAuth(), appVersion: AppModel.version, sockets: PhoneSockets(trust: transport.trust), cache: FileCacheStore(), push: FirebasePush.shared, localNotifier: PhoneNotifier.shared, background: PhoneBackground())
         #endif
         cameraStreams = streams
         controller = made
@@ -77,6 +80,22 @@ final class AppModel: ObservableObject {
         }
         objectWillChange.send()
         stopWindows.update()
+        announceStop()
+    }
+
+    /// The screen reader says every change of what became of a STOP, and every message.
+    private func announceStop() {
+        var parts: [String] = []
+        if controller.stopUnconfirmed || !controller.control.unconfirmedStops.isEmpty {
+            parts.append(tr("errStopNotConfirmed"))
+        } else if let result = controller.stopResult {
+            parts.append(tr("stopAllSummary", ["stopped": String(result.stoppedCount), "failed": String(result.failedCount)]))
+        }
+        if let message = controller.message, message.key != "errStopNotConfirmed" { parts.append(text(message)) }
+        let now = parts.joined(separator: ". ")
+        guard now != announced else { return }
+        announced = now
+        if !now.isEmpty { UIAccessibility.post(notification: .announcement, argument: now) }
     }
 
     func tr(_ key: String, _ values: [String: String] = [:]) -> String { translator(key, values) }
@@ -124,6 +143,15 @@ final class AppModel: ObservableObject {
 
     func stopAll() {
         UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+        // without unlocking anything, but not by the touch of a pocket either
+        if controller.screen == .locked {
+            askLockedStop = true
+            return
+        }
+        Task { await controller.stopAll() }
+    }
+
+    func stopAllFromLock() {
         Task { await controller.stopAll() }
     }
 

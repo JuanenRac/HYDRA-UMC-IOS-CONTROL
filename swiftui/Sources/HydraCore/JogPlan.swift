@@ -24,6 +24,18 @@ public enum JogPlanner {
 
     public static func needsOwnKinematics(_ model: String) -> Bool { withOwnKinematics.contains(model.lowercased()) }
 
+    /// The range of the base (J1) in degrees. The models the server holds with another range than -180 to 180; the Parol6 keeps the narrower one of the arm.
+    private static let baseRanges: [String: Double] = [
+        "ar4 (6-dof)": 170, "ur3e (6-dof)": 360, "ur5e (6-dof)": 360, "ur10e (6-dof)": 360, "ur16e (6-dof)": 360, "ur20 (6-dof)": 360,
+        "xarm6 (6-dof)": 360, "lite 6 (6-dof)": 360, "gen3 lite (6-dof)": 154.1, "piper (6-dof)": 150,
+    ]
+
+    public static func baseRange(_ model: String) -> (low: Double, high: Double) {
+        if model == Parol6.modelName { return Parol6.limits["j1"]! }
+        let limit = baseRanges[model.lowercased()] ?? 180
+        return (-limit, limit)
+    }
+
     /// A Parol6 step of `delta` (axis to millimetres or degrees) from `joints`; `stored` is the position the server has.
     /// The start is where the joints put the tool, never `stored`.
     public static func parol6(_ joints: [Double], delta: [String: Double], stored: (String) -> Double) -> JogPlan {

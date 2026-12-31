@@ -32,7 +32,7 @@ final class JobNoticesTests: XCTestCase {
         XCTAssertEqual(phone.posted.count, 1)
     }
 
-    func testTheSameRobotIsNotToldTwiceInTheWindow() {
+    func testTheSameRobotIsNotToldTwiceInTheWindow() async {
         var ration = JobNoticeRation()
         let start = Date(timeIntervalSince1970: 1000)
         XCTAssertTrue(ration.take("A", at: start))
@@ -40,7 +40,7 @@ final class JobNoticesTests: XCTestCase {
         XCTAssertTrue(ration.take("A", at: start.addingTimeInterval(31)))
     }
 
-    func testOnlyAFewAreToldPerMinute() {
+    func testOnlyAFewAreToldPerMinute() async {
         var ration = JobNoticeRation()
         let start = Date(timeIntervalSince1970: 1000)
         for index in 0..<JobNoticeRation.maxPerMinute { XCTAssertTrue(ration.take("R\(index)", at: start)) }

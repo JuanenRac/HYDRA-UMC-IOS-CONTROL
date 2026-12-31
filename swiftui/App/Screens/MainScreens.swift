@@ -213,6 +213,14 @@ struct MoreView: View {
                         Text(model.tr("settingsRequireBiometricSubtitle")).font(.system(size: 12)).foregroundColor(Theme.muted)
                     }
                 }
+                if model.controller.biometricEnabled {
+                    Picker(model.tr("settingsRelockAfter"), selection: Binding(get: { model.controller.relockSeconds }, set: { model.controller.setRelockSeconds($0) })) {
+                        ForEach(HydraController.relockChoices, id: \.self) { seconds in
+                            Text(seconds == 0 ? model.tr("relockAtOnce") : model.tr("relockMinutes", ["minutes": String(seconds / 60)])).tag(seconds)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                }
                 Toggle(isOn: Binding(get: { model.controller.pairingEnabled }, set: { model.controller.setPairing($0) })) {
                     Text(model.tr("pairingSwitchLabel")).font(.system(size: 14, weight: .semibold))
                 }

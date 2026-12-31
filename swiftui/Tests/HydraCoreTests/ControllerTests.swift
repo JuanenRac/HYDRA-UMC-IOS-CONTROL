@@ -35,7 +35,7 @@ final class ControllerTests: XCTestCase {
         XCTAssertTrue(rig.secrets.values.isEmpty)
     }
 
-    func testASessionNotRememberedStaysInMemoryThroughARenewal() {
+    func testASessionNotRememberedStaysInMemoryThroughARenewal() async {
         let secrets = MemorySecrets()
         let store = SessionStore(secrets: secrets, prefs: MemoryPrefs(), scope: "s")
         store.save(token: "a", username: "u", refreshToken: "r", replaceRefreshToken: true, persist: false)
@@ -170,7 +170,7 @@ final class ControllerTests: XCTestCase {
         let second = Rig(secrets: first.secrets, prefs: first.prefs, auth: auth)
         await second.controller.start()
         XCTAssertEqual(second.controller.screen, .locked)
-        XCTAssertFalse(second.controller.showsStop)
+        XCTAssertTrue(second.controller.showsStop, "STOP stays on the lock screen")
         XCTAssertTrue(second.transport.requests.isEmpty)
         await second.controller.unlock(reason: "test")
         XCTAssertEqual(second.controller.screen, .locked)
@@ -308,7 +308,7 @@ final class ControllerTests: XCTestCase {
         XCTAssertEqual(rig.controller.screen, .login)
     }
 
-    func testPairingLinkRefusals() {
+    func testPairingLinkRefusals() async {
         func problem(_ text: String) -> PairingProblem? {
             if case .failure(let found) = PairingLink.parse(text) { return found }
             return nil
@@ -333,7 +333,7 @@ final class ControllerTests: XCTestCase {
         XCTAssertTrue(rig.transport.requests.allSatisfy { $0.url.hasSuffix("/api/hydra-info") && $0.headers["Authorization"] == nil })
     }
 
-    func testSubnetsSkipMobileAndVpnWhenAsked() {
+    func testSubnetsSkipMobileAndVpnWhenAsked() async {
         let interfaces = ["en0": ["192.168.1.7"], "pdp_ip0": ["10.20.30.40"], "utun3": ["100.64.0.2"], "lo0": ["127.0.0.1"]]
         XCTAssertEqual(Discovery.prefixes(interfaces: interfaces, lastHost: nil, skipMobileAndVpn: true), ["192.168.1"])
         XCTAssertEqual(Discovery.prefixes(interfaces: interfaces, lastHost: "10.0.5.9", skipMobileAndVpn: true), ["192.168.1", "10.0.5"])

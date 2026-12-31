@@ -19,7 +19,7 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/UI-SwiftUI-0D96F6.svg" alt="UI">
   <img src="https://img.shields.io/badge/Language-Swift-F05138.svg" alt="Language">
   <img src="https://img.shields.io/badge/Platform-iOS-000000.svg" alt="Platform">
-  <img src="https://img.shields.io/badge/Tests-224%20passing-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-248%20passing-2ea44f.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.4.2-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-functional-0F6CBD.svg" alt="Maturity">
 </p>
@@ -38,7 +38,7 @@ An iPhone and iPad app, written in SwiftUI, that controls the robots of the [HYD
 |---|---|
 | Version | `0.4.2` |
 | Maturity | Functional |
-| Tests | 224 (`swift test --package-path swiftui`) |
+| Tests | 248 (`swift test --package-path swiftui`) |
 | Stack | Swift 5.9 / SwiftUI |
 | Target | An iPhone or iPad |
 | On real hardware | Simulated only: tested against emulators, fakes or simulators; no run on real hardware is recorded for this version |
@@ -54,7 +54,7 @@ Each line is one part of this repository and the light says how far it is today.
 | Area | State | What it means here |
 |---|---|---|
 | Software | 🟡 | Works for its main purpose; the honesty check of this README lists what is still missing |
-| Tests | 🟡 | 224 automated tests recorded; the exact count, or a workflow that runs them on every change, is not confirmed yet |
+| Tests | 🟡 | 260 automated tests: 247 of the rules run on Linux on every change; the 12 of the screens and 1 server bench test run on macOS only when started by hand |
 | Real hardware | 🟠 | Simulated only: tested against emulators, fakes or simulators; no run on real hardware is recorded for this version |
 | Interface and protocols | 🟡 | The routes or messages it offers are documented and tested with a client; not every client has used them yet |
 | Integration | 🟠 | Its messages and routes are checked against the shared contracts of the SDK; it has not run together with the real equipment |
@@ -108,6 +108,7 @@ The bottom bar has **Home** (the state of the cell, the robots and the load of t
 | `GET /api/hydra-info` | tells a real server apart while searching |
 | `POST /api/robot/{id}/command`, `/claim`, `/release` | one small command for one robot, and its reservation |
 | `POST /api/stop-all` | the global STOP |
+| `POST /api/stop-all/release` | lets the robots move again after a global STOP (administrators) |
 | WebSocket `/ws`, Bonjour `_hydra._tcp` | live state changes and finding the server |
 
 ## 🚀 Quick start
@@ -123,7 +124,7 @@ cd swiftui && xcodegen generate    # makes the Xcode project from project.yml
 
 ## 🧪 Testing
 
-224 automated tests run with `swift test --package-path swiftui`. They need no hardware and nothing outside this machine.
+248 automated tests run with `swift test --package-path swiftui`. They need no hardware and nothing outside this machine.
 
 The CI runs `HYDRA_UMC_CI=1 python tools/ci_validate.py`, which checks the manifest, the documents, the eight READMEs and the pictures.
 
@@ -207,7 +208,7 @@ This project is part of the HYDRA-UMC robotics ecosystem by the same author (Jua
 - **[HYDRA-UMC-BRIDGE-UAV](https://github.com/JuanenRac/HYDRA-UMC-BRIDGE-UAV)** — coordination boundary for camera-equipped UAVs, with a MAVLink command sender (tested against an emulator only).
 
 **Directly Related**
-- **[HYDRA-UMC-WATCH](https://github.com/JuanenRac/HYDRA-UMC-WATCH)** — WearOS companion app with haptic alert patterns and a paired-phone voice relay (not yet run on a physical watch); the wrist companion of HYDRA-UMC-ANDROID-CONTROL (WearOS only; the Apple Watch app of this iOS app is written but not built yet).
+- **[HYDRA-UMC-WATCH](https://github.com/JuanenRac/HYDRA-UMC-WATCH)** — WearOS companion app with haptic alert patterns and a paired-phone voice relay; the wrist companion of HYDRA-UMC-ANDROID-CONTROL (WearOS only; the Apple Watch app of this iOS app is written but not built yet).
 - **[HYDRA-UMC-HIL-BRIDGE](https://github.com/JuanenRac/HYDRA-UMC-HIL-BRIDGE)** — hardware-in-the-loop router with a software collision interlock between simulation and real hardware (tested without real hardware); the bridge that lets this app remote-control the digital twin, hardware-in-the-loop.
 
 **Also Part of the Ecosystem**

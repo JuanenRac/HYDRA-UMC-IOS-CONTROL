@@ -147,7 +147,7 @@ final class BleClientTests: XCTestCase {
         return (client, { statuses }, { errors }, { settings })
     }
 
-    func testItConnectsAndReadsTheStateTheDeviceNotifies() {
+    func testItConnectsAndReadsTheStateTheDeviceNotifies() async {
         let gatt = FakeGatt()
         let made = make(gatt)
         made.client.connect()
@@ -162,7 +162,7 @@ final class BleClientTests: XCTestCase {
         XCTAssertEqual(made.settings(), [#"{"controllers":[]}"#])
     }
 
-    func testADeviceWithoutTheAcknowledgementReadsButTakesNoCommands() {
+    func testADeviceWithoutTheAcknowledgementReadsButTakesNoCommands() async {
         let gatt = FakeGatt()
         gatt.template.hasAck = false
         let made = make(gatt)
@@ -176,7 +176,7 @@ final class BleClientTests: XCTestCase {
         XCTAssertEqual(gatt.links[0].written, [])
     }
 
-    func testAnotherDeviceOrAMissingCharacteristicEndsTheConnection() {
+    func testAnotherDeviceOrAMissingCharacteristicEndsTheConnection() async {
         for (lookup, kind) in [(BleContractLookup.noService, BleErrorKind.notAHydraDevice), (.characteristicMissing, .characteristicMissing)] {
             let gatt = FakeGatt()
             gatt.template.contract = lookup
@@ -192,7 +192,7 @@ final class BleClientTests: XCTestCase {
         }
     }
 
-    func testAConnectionThatCannotStartIsAnErrorAtOnce() {
+    func testAConnectionThatCannotStartIsAnErrorAtOnce() async {
         let gatt = FakeGatt()
         gatt.failToOpen = BleError(.bluetoothOff)
         let made = make(gatt)
@@ -201,7 +201,7 @@ final class BleClientTests: XCTestCase {
         XCTAssertEqual(made.status(), [.connecting, .disconnected])
     }
 
-    func testALostLinkIsOpenedAgainWithGrowingPausesThenGivenUp() {
+    func testALostLinkIsOpenedAgainWithGrowingPausesThenGivenUp() async {
         let gatt = FakeGatt()
         let timers = ManualTimers()
         let made = make(gatt, timers: timers)
@@ -227,7 +227,7 @@ final class BleClientTests: XCTestCase {
         XCTAssertEqual(made.status().last, .disconnected)
     }
 
-    func testClosingTheLinkStopsAnyReconnection() {
+    func testClosingTheLinkStopsAnyReconnection() async {
         let gatt = FakeGatt()
         let timers = ManualTimers()
         let made = make(gatt, timers: timers)
@@ -240,7 +240,7 @@ final class BleClientTests: XCTestCase {
         XCTAssertEqual(gatt.links.count, 1)
     }
 
-    func testACommandWaitsForItsAcknowledgement() throws {
+    func testACommandWaitsForItsAcknowledgement() async throws {
         let gatt = FakeGatt()
         let timers = ManualTimers()
         let made = make(gatt, timers: timers)
@@ -263,7 +263,7 @@ final class BleClientTests: XCTestCase {
         XCTAssertEqual(outcome, .acknowledged(BleAck(id: id, ok: true, status: 200, code: "ok", error: nil)))
     }
 
-    func testACommandWithoutAnAnswerEndsAsNoAnswer() {
+    func testACommandWithoutAnAnswerEndsAsNoAnswer() async {
         let gatt = FakeGatt()
         let timers = ManualTimers()
         let made = make(gatt, timers: timers)
@@ -279,7 +279,7 @@ final class BleClientTests: XCTestCase {
         XCTAssertEqual(outcomes, [.noAnswer, .noAnswer])
     }
 
-    func testAFailedWriteClearsWhatWasWaiting() {
+    func testAFailedWriteClearsWhatWasWaiting() async {
         let gatt = FakeGatt()
         let made = make(gatt)
         made.client.connect()
@@ -293,7 +293,7 @@ final class BleClientTests: XCTestCase {
         XCTAssertEqual(gatt.links[0].written.count, 2)
     }
 
-    func testNothingIsWrittenBeforeTheLinkIsReadyOrWhenTheMessageIsEmpty() {
+    func testNothingIsWrittenBeforeTheLinkIsReadyOrWhenTheMessageIsEmpty() async {
         let gatt = FakeGatt()
         let made = make(gatt)
         XCTAssertFalse(made.client.send("x"))
@@ -303,7 +303,7 @@ final class BleClientTests: XCTestCase {
         XCTAssertFalse(made.client.send(""))
     }
 
-    func testAMalformedFrameIsReportedAndTheNextMessageStillReads() {
+    func testAMalformedFrameIsReportedAndTheNextMessageStillReads() async {
         let gatt = FakeGatt()
         let made = make(gatt)
         made.client.connect()

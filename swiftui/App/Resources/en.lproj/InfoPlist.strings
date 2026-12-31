@@ -1,3 +1,6 @@
 "NSLocalNetworkUsageDescription" = "Connects to your HYDRA-UMC server on the local network.";
 "NSFaceIDUsageDescription" = "Confirms that it is you before restoring a saved session.";
 "NSCameraUsageDescription" = "Reads the pairing QR code of your server.";
+"NSBluetoothAlwaysUsageDescription" = "Reads the state of a HYDRA-UMC device nearby over Bluetooth, only when you open that page.";
+"NSMicrophoneUsageDescription" = "Listens while you dictate a question for the assistant, only when you press the microphone.";
+"NSSpeechRecognitionUsageDescription" = "Turns what you dictate into text for the assistant; it is not sent anywhere until you press Send.";

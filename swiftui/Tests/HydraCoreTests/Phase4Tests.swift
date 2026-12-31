@@ -53,7 +53,7 @@ private func jpeg(_ byte: UInt8) -> Data { Data([0xFF, 0xD8, byte, 0xFF, 0xD9]) 
 final class Phase4Tests: XCTestCase {
     // MARK: - Cameras
 
-    func testTheCameraOfARobotAndWhetherItIsOn() {
+    func testTheCameraOfARobotAndWhetherItIsOn() async {
         let tree = #"{"controllers":[{"robots":[{"id":1,"visionEnabled":false,"camera":{"connected":true}},{"id":2,"camera":{"connected":true}}],"cameras":[{"id":7,"assignedRobotId":1}]},{"cameras":[{"id":4,"assignedRobotId":1},{"id":9}]}]}"#
         let cell = CellState(HydraClient.object(Data(tree.utf8)) ?? [:])
         XCTAssertEqual(cell.cameraId(forRobot: 1), 4)
@@ -63,13 +63,13 @@ final class Phase4Tests: XCTestCase {
         XCTAssertFalse(cell.cameraOn(3))
     }
 
-    func testTheReconnectScheduleIsTheOneOfTheOtherApps() {
+    func testTheReconnectScheduleIsTheOneOfTheOtherApps() async {
         XCTAssertEqual((0...6).map { MjpegReconnectPolicy.delay(failures: $0) }, [1, 2, 4, 8, 15, 15, 15])
         XCTAssertEqual(MjpegReconnectPolicy.failures(after: 3, gotFrame: false), 4)
         XCTAssertEqual(MjpegReconnectPolicy.failures(after: 3, gotFrame: true), 0)
     }
 
-    func testTheParserGivesTheNewestPictureAcrossPieces() {
+    func testTheParserGivesTheNewestPictureAcrossPieces() async {
         var parser = MjpegParser()
         XCTAssertNil(parser.add(Data("--frame\r\n".utf8) + Data([0xFF, 0xD8, 1])))
         XCTAssertEqual(parser.add(Data([0xFF, 0xD9]) + Data([0xFF])), jpeg(1))
@@ -130,7 +130,7 @@ final class Phase4Tests: XCTestCase {
 
     // MARK: - Notices
 
-    func testTheNumbersOfTheRulesAreTheContract() throws {
+    func testTheNumbersOfTheRulesAreTheContract() async throws {
         var folder = URL(fileURLWithPath: #filePath)
         for _ in 0..<4 { folder.deleteLastPathComponent() }
         let data = try Data(contentsOf: folder.appendingPathComponent("docs/robot_command_contract.json"))
@@ -142,7 +142,7 @@ final class Phase4Tests: XCTestCase {
         XCTAssertEqual(block["connectionLostAfterMs"] as? Int, Int(AlertRules.connectionLostAfter * 1000))
     }
 
-    func testWhatDeservesANotice() {
+    func testWhatDeservesANotice() async {
         func robot(_ online: Bool = true, enabled: Bool = true, playing: Bool = false) -> PlantRobot {
             PlantRobot(id: "c1/1", name: "A1", online: online, enabled: enabled, playing: playing)
         }
@@ -164,7 +164,7 @@ final class Phase4Tests: XCTestCase {
         XCTAssertEqual(rules.observe(connected: true, robots: [robot(false)], stop: .done, at: at(80)).map(\.kind), [.stopConfirmed])
     }
 
-    func testTheListKeepsTheNewestAndDropsWhatCannotBeRead() {
+    func testTheListKeepsTheNewestAndDropsWhatCannotBeRead() async {
         var list: [Notice] = []
         for index in 0..<(Notices.max + 5) { list = Notices.add(list, Notice(kind: .jobDone, detail: String(index), at: Date(timeIntervalSince1970: 1))) }
         XCTAssertEqual(list.count, Notices.max)
@@ -242,7 +242,7 @@ final class Phase4Tests: XCTestCase {
         }
     }
 
-    func testAnOldToolReportIsNeverReadAsSafeAndTheListIsBounded() {
+    func testAnOldToolReportIsNeverReadAsSafeAndTheListIsBounded() async {
         XCTAssertEqual(ToolArmsReading.state(armed: true, stale: false), .armed)
         XCTAssertEqual(ToolArmsReading.state(armed: false, stale: false), .disarmed)
         XCTAssertEqual(ToolArmsReading.state(armed: true, stale: true), .armedOld, "armed and old is a warning")

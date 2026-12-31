@@ -21,7 +21,7 @@ final class MotionPresetsTests: XCTestCase {
         MotionPresets.request(for: payload, preset: preset)?["motion_type"] as? String
     }
 
-    func testItTranslatesOnlyWhatItCanSayExactly() {
+    func testItTranslatesOnlyWhatItCanSayExactly() async {
         let jog = payload("jog", ["axis": "x", "amount": 5.0, "target": "robot"])
         XCTAssertEqual(type(jog), "jog")
         XCTAssertEqual(MotionPresets.request(for: jog, preset: "medium")?["preset"] as? String, "medium")

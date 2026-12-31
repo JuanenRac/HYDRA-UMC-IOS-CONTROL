@@ -13,3 +13,4 @@
 "watch.stop.sent" = "STOP richiesto";
 "watch.stop.refused" = "Il telefono non ha accettato lo STOP";
 "watch.stop.unreachable" = "Telefono non raggiungibile. Lo STOP non è stato inviato.";
+"watch.stop.unconfirmed" = "Nessuna risposta dal telefono: STOP NON confermato. Lo prema di nuovo o usi il pulsante di emergenza fisico.";

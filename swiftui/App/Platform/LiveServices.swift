@@ -3,7 +3,7 @@
 import Foundation
 import HydraCore
 
-/// One socket with its own session. A ping goes every 20 s; one that gets no answer before the next closes the link, so a dead
+/// One socket with its own session. A ping goes every 5 s; one that gets no answer before the next closes the link, so a dead
 /// Wi-Fi is noticed. No redirect is followed: the token never goes anywhere else.
 @MainActor
 private final class PhoneSocket: LiveConnection {
@@ -61,7 +61,7 @@ private final class PhoneSocket: LiveConnection {
             if self?.isOpen == false { self?.end(nil) }
             while !Task.isCancelled {
                 self?.ping()
-                try? await Task.sleep(nanoseconds: 20_000_000_000)
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
             }
         }
     }
