@@ -233,6 +233,8 @@
  "errHomeRejected": "Der Server hat den Befehl {command} abgelehnt und der Roboter hat sich nicht bewegt: Die Stellung ist nicht die Grundstellung seines Modells, oder ein Gelenk würde seinen Bereich verlassen.",
  "errJogNotArmed": "Der Jog ist für diesen Roboter nicht scharf: Schalte ihn zuerst scharf.",
  "errJogOutOfReach": "Diese Bewegung liegt außerhalb der Reichweite des Roboters: Es wurde nichts gesendet.",
+ "errJogNoKinematics": "Diese App kann X, Y und Z für dieses Modell nicht berechnen: Bewege stattdessen die Gelenke.",
+ "errJogSwing": "Dieser Schritt würde ein Gelenk zu weit schwenken: Es wurde nichts gesendet.",
  "errJogOverLimit": "Jog abgelehnt: Der Schritt liegt über dem vom Server für dieses Modell gesetzten Limit von {limit}. Es wurde nichts gesendet.",
  "errLoginFailed": "Anmeldung fehlgeschlagen: Server hat die Zugangsdaten abgelehnt",
  "errNoAnswer": "Der Server antwortet nicht. Prüfen Sie Adresse, Port und Netzwerk.",

@@ -542,6 +542,7 @@ public final class RobotControl {
                 value["xyTable"] = table
             }].compactMap { $0 }
         }
+        if target == .robot && JogPlanner.axes.contains(axis), let sent = jogByKinematics(robot, delta: [axis: amount]) { return sent }
         let params: [String: Any] = ["axis": axis, "amount": amount, "target": target.rawValue]
         return [issue("jog", params: params) { value in
             if target == .robot {
@@ -555,33 +556,60 @@ public final class RobotControl {
     @discardableResult
     public func jogXYZ(_ target: JogTarget, dx: Int, dy: Int, dz: Int, step: Double) -> [Task<Void, Never>] {
         guard let robot = selected, !jogBlocked(robot.robotId) else { return [] }
-        if target == .robot && robot.model == Parol6.modelName {
-            // the combined move is solved once against the arm: every axis command carries the same joints
-            let pos = raw(robot.robotId)?["pos"] as? [String: Any] ?? [:]
-            func at(_ key: String) -> Double { (pos[key] as? NSNumber)?.doubleValue ?? 0 }
-            let x = at("x") + Double(dx) * step, y = at("y") + Double(dy) * step, z = at("z") + Double(dz) * step
-            guard let joints = Parol6.jointsOrNil(x: x, y: y, z: z, a: at("a"), b: at("b"), c: at("c")) else {
-                say("errJogOutOfReach")
-                return []
-            }
-            var named: [String: Double] = [:]
-            for (index, joint) in joints.enumerated() { named["j\(index + 1)"] = joint }
-            var sent: [Task<Void, Never>] = []
-            let moves: [(axis: String, amount: Double, value: Double)] = [("x", Double(dx) * step, x), ("y", Double(dy) * step, y), ("z", Double(dz) * step, z)]
-            for move in moves where move.amount != 0 {
-                let task = issue("jog", params: ["axis": move.axis, "amount": move.amount, "target": "robot", "joints": named]) { value in
-                    RobotControl.set(&value, "pos", move.axis, move.value)
-                    value["joints"] = named
-                }
-                if let task { sent.append(task) }
-            }
-            return sent
+        if target == .robot {
+            var delta: [String: Double] = [:]
+            for (axis, direction) in [("x", dx), ("y", dy), ("z", dz)] where direction != 0 { delta[axis] = Double(direction) * step }
+            if delta.isEmpty { return [] }
+            if let sent = jogByKinematics(robot, delta: delta) { return sent }
         }
         var tasks: [Task<Void, Never>] = []
         if dx != 0 { tasks += jog(target, axis: "x", amount: Double(dx) * step) }
         if dy != 0 { tasks += jog(target, axis: "y", amount: Double(dy) * step) }
         if dz != 0 { tasks += jog(.robot, axis: "z", amount: Double(dz) * step) }
         return tasks
+    }
+
+    /// Handles a Cartesian jog of the arm when its model needs kinematics of its own; nil for a generic arm.
+    private func jogByKinematics(_ robot: RobotInfo, delta: [String: Double]) -> [Task<Void, Never>]? {
+        guard JogPlanner.needsOwnKinematics(robot.model) else { return nil }
+        guard robot.model == Parol6.modelName else {
+            say("errJogNoKinematics")
+            return []
+        }
+        // the step is held to the limit of the model here: the pose goes as absolute values, which the limit per step does not see
+        let limits = safety[robot.robotId]?.jog
+        for amount in delta.values {
+            if let exceeded = jogLimitExceeded(amount, limits) {
+                say("errJogOverLimit", ["limit": formatLimit(exceeded)])
+                return []
+            }
+        }
+        let pos = raw(robot.robotId)?["pos"] as? [String: Any] ?? [:]
+        let plan = JogPlanner.parol6(currentJoints(robot.robotId), delta: delta) { (pos[$0] as? NSNumber)?.doubleValue ?? 0 }
+        // out of reach or a long swing: nothing is sent, rather than a pose the operator did not ask for
+        switch plan {
+        case .outOfReach: say("errJogOutOfReach")
+        case .swing: say("errJogSwing")
+        case let .send(joints, axes, values): return sendPosedJog(joints, axes: axes, values: values)
+        }
+        return []
+    }
+
+    private func currentJoints(_ robotId: Int) -> [Double] {
+        let joints = raw(robotId)?["joints"] as? [String: Any] ?? [:]
+        return (1...6).map { (joints["j\($0)"] as? NSNumber)?.doubleValue ?? 0 }
+    }
+
+    /// One absolute jog per axis, all with the same joints, so the stored position says where those joints put the tool.
+    private func sendPosedJog(_ joints: [Double], axes: [String], values: [Double]) -> [Task<Void, Never>] {
+        var named: [String: Double] = [:]
+        for (index, joint) in joints.enumerated() { named["j\(index + 1)"] = joint }
+        return zip(axes, values).compactMap { axis, value in
+            issue("jog", params: ["axis": axis, "amount": value, "absolute": true, "target": "robot", "joints": named]) { tree in
+                RobotControl.set(&tree, "pos", axis, value)
+                tree["joints"] = named
+            }
+        }
     }
 
     /// Turns the base (J1) alone by one step; it stops at the real limit of the arm.
@@ -595,6 +623,14 @@ public final class RobotControl {
         if next == joint("j1") { return nil }
         var named: [String: Double] = [:]
         for i in 1...6 { named["j\(i)"] = i == 1 ? next : joint("j\(i)") }
+        if robot.model == Parol6.modelName {
+            // the turn also moves the tool: send where it is now
+            let turned = (1...6).map { named["j\($0)"] ?? 0 }
+            let pos = raw(robot.robotId)?["pos"] as? [String: Any] ?? [:]
+            if case let .send(_, axes, values) = JogPlanner.parol6Position(turned, stored: { (pos[$0] as? NSNumber)?.doubleValue ?? 0 }), !axes.isEmpty {
+                return sendPosedJog(turned, axes: axes, values: values).last
+            }
+        }
         return issue("jog", params: ["axis": "x", "amount": 0.0, "target": "robot", "joints": named]) { value in
             RobotControl.set(&value, "joints", "j1", next)
         }

@@ -108,6 +108,18 @@ final class ControlTests: XCTestCase {
         XCTAssertNil(rig.error)
     }
 
+    func testAParol6StepAboveTheLimitOfTheModelIsNotSent() async {
+        let server = CellServer()
+        server.model = Parol6.modelName
+        server.maxAmount = 5
+        let rig = await ControlRig(server)
+        await rig.control.refreshAccess()
+        XCTAssertTrue(rig.control.jogXYZ(.robot, dx: 1, dy: 0, dz: 0, step: 10).isEmpty)
+        XCTAssertEqual(rig.error, "errJogOverLimit")
+        XCTAssertTrue(rig.control.jog(.robot, axis: "x", amount: 10).isEmpty)
+        XCTAssertTrue(rig.commands.isEmpty)
+    }
+
     func testAJogAboveTheLimitOfTheModelIsNotSent() async {
         let server = CellServer()
         server.maxAmount = 5
@@ -209,7 +221,8 @@ final class ControlTests: XCTestCase {
         for task in rig.control.jogXYZ(.robot, dx: 1, dy: 0, dz: 1, step: 10) { await task.value }
         XCTAssertEqual(rig.commands.compactMap { params($0)["axis"] as? String }.sorted(), ["x", "z"])
         XCTAssertEqual(params(rig.commands[0])["joints"] as? [String: Double], params(rig.commands[1])["joints"] as? [String: Double])
-        XCTAssertEqual(rig.robot.x, 210)
+        // the start is where the joints put the tool, not the stored (200, 0, 0)
+        XCTAssertEqual(rig.robot.x, Parol6.cartesian([0, 0, 0, 0, 0, 0])[0] + 10, accuracy: 0.001)
         XCTAssertTrue(rig.control.jogXYZ(.robot, dx: 1, dy: 0, dz: 0, step: 5000).isEmpty)
         XCTAssertEqual(rig.error, "errJogOutOfReach")
         XCTAssertEqual(rig.commands.count, 2)
@@ -221,11 +234,13 @@ final class ControlTests: XCTestCase {
         let rig = await ControlRig(server)
         await rig.control.jogBase(direction: 1, step: 10)?.value
         XCTAssertEqual((params(rig.commands[0])["joints"] as? [String: Double])?["j1"], 10)
-        XCTAssertEqual(params(rig.commands[0])["amount"] as? Double, 0)
+        // the turn moves the tool too, so its new position goes with the joints
+        XCTAssertEqual(params(rig.commands[0])["absolute"] as? Bool, true)
+        for _ in 0..<200 where rig.control.jogInFlight(1) { try? await Task.sleep(nanoseconds: 10_000_000) }
         await rig.control.jogBase(direction: 1, step: 100)?.value
-        XCTAssertEqual((params(rig.commands[1])["joints"] as? [String: Double])?["j1"], 97.4)
+        for _ in 0..<200 where rig.control.jogInFlight(1) { try? await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertEqual((rig.commands.last.flatMap { params($0)["joints"] } as? [String: Double])?["j1"], 97.4)
         XCTAssertNil(rig.control.jogBase(direction: 1, step: 100))
-        XCTAssertEqual(rig.commands.count, 2)
     }
 
     // MARK: - Answers of the server
