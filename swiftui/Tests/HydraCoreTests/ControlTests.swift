@@ -469,7 +469,7 @@ final class ControlTests: XCTestCase {
         server.commandBody = #"{"success":true,"revision":"rev-1"}"#
         let rig = await ControlRig(server)
         await rig.control.play()?.value
-        await rig.control.play()?.value
+        await rig.control.togglePause()?.value
         XCTAssertNil(rig.commandRequests[0].headers["If-Match"])
         XCTAssertEqual(rig.commandRequests[1].headers["If-Match"], "\"rev-1\"")
         await rig.control.jog(.robot, axis: "x", amount: 1).first?.value
