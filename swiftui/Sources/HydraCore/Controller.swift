@@ -292,7 +292,7 @@ public final class HydraController {
 
     private func bind(_ made: HydraClient) {
         made.tokenRenewer = { [weak self, weak made] in
-            guard let self, let made else { return nil }
+            guard let self, let made else { return .refused }
             return await self.renew(made)
         }
         made.listenOnly = { [weak self] in self?.control.listenOnly ?? false }
