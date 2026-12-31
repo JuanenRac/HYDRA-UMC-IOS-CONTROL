@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.4.3] - STOP goes first and nothing moves without live data (source only, not tried on an iPhone)
+
+This version is published as source code only. It has not been tried on an iPhone: the evidence is the continuous integration and pretend servers.
+
 ### Fixed
 
 - **STOP goes first:** what was waiting to be sent to a robot (a slider, a queued step, a work being read) is dropped by STOP or safe mode, also before a repeat after the session is renewed. The orders of one robot leave one after another.

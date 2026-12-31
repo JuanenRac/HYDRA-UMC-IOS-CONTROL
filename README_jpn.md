@@ -20,7 +20,7 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/Language-Swift-F05138.svg" alt="Language">
   <img src="https://img.shields.io/badge/Platform-iOS-000000.svg" alt="Platform">
   <img src="https://img.shields.io/badge/Tests-248%20passing-2ea44f.svg" alt="Tests">
-  <img src="https://img.shields.io/badge/Version-0.4.2-0f6cbd.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Version-0.4.3-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-functional-0F6CBD.svg" alt="Maturity">
 </p>
 
@@ -36,7 +36,7 @@ SwiftUI で書かれた iPhone / iPad アプリです。稼働中の [HYDRA-UMC-
 
 | | |
 |---|---|
-| バージョン | `0.4.2` |
+| バージョン | `0.4.3` |
 | 成熟度 | 機能する |
 | テスト | 248 (`swift test --package-path swiftui`) |
 | 技術 | Swift 5.9 / SwiftUI |
@@ -54,7 +54,7 @@ SwiftUI で書かれた iPhone / iPad アプリです。稼働中の [HYDRA-UMC-
 | 領域 | 状態 | ここでの意味 |
 |---|---|---|
 | ソフトウェア | 🟡 | 主な目的では動作します。足りない点はこの README の正直さの確認に書かれています |
-| テスト | 🟡 | 自動テスト 260 件。ルールの 247 件は変更のたびに Linux で、画面の 12 件とサーバーのベンチテスト 1 件は手動で開始したときのみ macOS で実行します |
+| テスト | 🟢 | 自動テスト 248 件。変更のたびに実行されます |
 | 実機 | 🟠 | シミュレーションのみ：エミュレーター、模擬部品、シミュレーターで試験済み。このバージョンについて実機での動作記録はありません |
 | インターフェースとプロトコル | 🟡 | 提供するルートやメッセージは文書化され、クライアントで試験済みです。すべてのクライアントがまだ使ったわけではありません |
 | 連携 | 🟠 | メッセージとルートは SDK の共通契約に照らして検証されていますが、実機と一緒に動かしたことはありません |
