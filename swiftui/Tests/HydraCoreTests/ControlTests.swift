@@ -225,6 +225,7 @@ final class ControlTests: XCTestCase {
     func testAParol6JogCarriesOnePoseAndRefusesWhatItCannotReach() async {
         let server = CellServer()
         server.model = Parol6.modelName
+        server.joints = #"{"j1":0,"j2":0,"j3":0,"j4":0,"j5":0,"j6":0}"#
         let rig = await ControlRig(server)
         for task in rig.control.jogXYZ(.robot, dx: 1, dy: 0, dz: 1, step: 10) { await task.value }
         XCTAssertEqual(rig.commands.compactMap { params($0)["axis"] as? String }.sorted(), ["x", "z"])
@@ -366,8 +367,11 @@ final class ControlTests: XCTestCase {
         rig.controller.leaveServer()
         await rig.controller.resume(rig.controller.savedServers[0])
         XCTAssertTrue(rig.controller.showingSavedData)
-        await rig.control.play()?.value
-        XCTAssertEqual(rig.names, ["play"], "with the block off it goes the normal way")
+        // a movement never starts on a saved copy, whatever the switch says; the other orders follow the switch
+        XCTAssertNil(rig.control.play())
+        XCTAssertEqual(rig.error, "errStaleData")
+        await rig.control.enable()?.value
+        XCTAssertEqual(rig.names, ["enable"], "with the block off it goes the normal way")
         rig.control.setBlockOnSavedData(true)
         XCTAssertTrue(rig.controller.showingSavedData)
         XCTAssertTrue(rig.control.jog(.robot, axis: "x", amount: 1).isEmpty)
@@ -378,7 +382,7 @@ final class ControlTests: XCTestCase {
         XCTAssertEqual(rig.error, "errSavedDataBlocked")
         await rig.control.stopRobot()?.value
         await rig.control.disable()?.value
-        XCTAssertEqual(rig.names, ["play", "stop", "disable"])
+        XCTAssertEqual(rig.names, ["enable", "stop", "disable"])
         XCTAssertTrue(rig.rig.prefs.bool(ControlPref.blockSavedData))
     }
 
@@ -403,7 +407,7 @@ final class ControlTests: XCTestCase {
         rig.server.silent = ["play"]
         await rig.control.play()?.value
         XCTAssertEqual(rig.names, ["play"])
-        XCTAssertEqual(rig.error, "errTxError")
+        XCTAssertEqual(rig.error, "errOutcomeUnknown")
     }
 
     func testTheGlobalStopEndsTheArming() async {
