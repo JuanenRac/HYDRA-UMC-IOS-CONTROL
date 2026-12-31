@@ -124,6 +124,7 @@ final class StopTests: XCTestCase {
             XCTAssertEqual(rig.controller.stopResult?.stoppedCount, 1)
             XCTAssertEqual(rig.controller.stopResult?.failedCount, 1)
             XCTAssertEqual(rig.controller.stopResult?.needsAttention, true)
+            XCTAssertTrue(rig.controller.stopUnconfirmed, "a robot that did not stop keeps the STOP unconfirmed")
         }
     }
 

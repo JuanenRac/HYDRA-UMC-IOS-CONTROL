@@ -183,6 +183,33 @@ final class SafetyFlowTests: XCTestCase {
         XCTAssertFalse(rig.controller.globalStopLatched)
     }
 
+    /// From the real HOME pose of a Parol6 one step of 10 mm swings no joint by more than a few degrees.
+    func testAStepFromTheHomePoseIsASmallMovement() async {
+        for (dx, dy) in [(1, 0), (0, 1)] {
+            let server = CellServer()
+            server.model = Parol6.modelName
+            let rig = await ControlRig(server)
+            for task in rig.control.jogXYZ(.robot, dx: dx, dy: dy, dz: 0, step: 10) { await task.value }
+            let sent = (rig.commands.first?["params"] as? [String: Any])?["joints"] as? [String: Double]
+            XCTAssertNotNil(sent)
+            for (index, start) in [0.0, -25, 20, 0, 0, 0].enumerated() {
+                XCTAssertEqual(sent?["j\(index + 1)"] ?? 999, start, accuracy: 10, "j\(index + 1)")
+            }
+        }
+    }
+
+    func testTheSecondAxisOfAStepIsNotSentWhenTheFirstOneFails() async {
+        let server = CellServer()
+        server.model = Parol6.modelName
+        server.commandStatus = 409
+        server.commandBody = #"{"error":"no","code":"other-account"}"#
+        let rig = await ControlRig(server)
+        let tasks = rig.control.jogXYZ(.robot, dx: 1, dy: 0, dz: 1, step: 10)
+        XCTAssertEqual(tasks.count, 2)
+        for task in tasks { await task.value }
+        XCTAssertEqual(rig.names, ["jog"])
+    }
+
     func testEveryPermissionTextExistsInEveryLanguage() async throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let project = try String(contentsOf: root.appendingPathComponent("project.yml"), encoding: .utf8)

@@ -74,6 +74,9 @@ LIVE = Live()
 
 class Handler(fake.Handler):
     def _send(self, status: int, body) -> None:
+        # the bench holds a jog while a button is held, and says so
+        if self.path.split("?")[0] == "/api/hydra-info" and isinstance(body, dict):
+            body = {**body, "continuousJog": True}
         super()._send(status, body)
         if self.command == "POST" and self.path.startswith("/api/robot"):
             LIVE.broadcast(self.server.state)

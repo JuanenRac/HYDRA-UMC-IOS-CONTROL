@@ -35,8 +35,16 @@ final class CellServer: @unchecked Sendable {
     var joints = #"{"j1":0,"j2":-25,"j3":20,"j4":0,"j5":0,"j6":0}"#
     var combined = "[]"
     var paused = false
-    /// What the server says it holds while a button is held.
-    var continuousJog = true
+    /// What the server says it holds while a button is held. The published server does not: a test of the held jog turns it on.
+    var continuousJog = false
+    /// The commands of the published server.
+    static let known: Set<String> = ["stop", "play", "pause", "jog", "reset", "jogStep", "reset3D", "tool", "valve", "pump", "speed", "trajectory", "vision", "table", "disable", "enable"]
+
+    static func holding() -> CellServer {
+        let server = CellServer()
+        server.continuousJog = true
+        return server
+    }
 
     private var token: String {
         let payload = Data(#"{"role":"\#(role)"}"#.utf8).base64EncodedString().replacingOccurrences(of: "=", with: "")
@@ -63,6 +71,9 @@ final class CellServer: @unchecked Sendable {
         case "/api/robot/1/command":
             let name = (request.body.flatMap { HydraClient.object($0) })?["command"] as? String ?? ""
             if silent.contains(name) { throw TransportError.unreachable }
+            if !CellServer.known.contains(name) && !(continuousJog && ["jogStart", "jogStop"].contains(name)) {
+                return reply(400, #"{"error":"Unknown command: \#(name)"}"#)
+            }
             return reply(commandStatus, commandBody)
         case "/WORKS/A1/index.json": return reply(200, #"["a.json","../b.json"]"#)
         case "/WORKS/A1/a.json": return reply(200, work)
@@ -422,6 +433,7 @@ final class ControlTests: XCTestCase {
     func testAnUnconfirmedGlobalStopHoldsTheHomeResetAndTheHeldJogBack() async {
         let server = CellServer()
         server.stopAllStatus = 400    // a refusal, not a server error: that one stops each robot directly
+        server.continuousJog = true
         let rig = await ControlRig(server)
         rig.control.setHomeResetEnabled(true)
         rig.control.setDeadManEnabled(true)
@@ -430,6 +442,8 @@ final class ControlTests: XCTestCase {
         XCTAssertEqual(rig.control.homeResetBlock(1), .stopPending)
         XCTAssertNil(rig.control.homeReset())
         XCTAssertEqual(rig.control.deadManBlock(1), .stopPending)
+        XCTAssertNil(rig.control.play())
+        XCTAssertTrue(rig.control.jog(.robot, axis: "x", amount: 1).isEmpty)
         XCTAssertTrue(rig.commands.isEmpty)
     }
 
@@ -607,7 +621,7 @@ final class ControlTests: XCTestCase {
         await rig.control.loadWork(1, file: "../a.json")
         XCTAssertEqual(rig.error, "workLoadFailed")
         XCTAssertTrue(rig.commands.isEmpty)
-        let playing = CellServer()
+        let playing = CellServer.holding()
         playing.playing = true
         let busy = await ControlRig(playing)
         await busy.control.loadWork(1, file: "a.json")
@@ -618,7 +632,7 @@ final class ControlTests: XCTestCase {
     // MARK: - Held jog
 
     func testTheSwitchesStartAsTheContractSaysAndAPressWhileOffSendsNothing() async {
-        let rig = await ControlRig()
+        let rig = await ControlRig(.holding())
         XCTAssertFalse(rig.control.deadManEnabled)
         XCTAssertTrue(rig.control.linkIndicator)
         XCTAssertTrue(rig.control.blockOnBadLink)
@@ -639,7 +653,7 @@ final class ControlTests: XCTestCase {
     }
 
     func testPressAndReleaseSendStartHeartbeatsAndStop() async {
-        let rig = await ControlRig()
+        let rig = await ControlRig(.holding())
         await held(rig, direction: -1)
         XCTAssertEqual(rig.control.held, [1])
         XCTAssertEqual(params(rig.commands[0])["velocity"] as? Double, -20)
@@ -652,7 +666,7 @@ final class ControlTests: XCTestCase {
     }
 
     func testAReleaseBeforeTheStartLeavesSendsNothing() async {
-        let rig = await ControlRig()
+        let rig = await ControlRig(.holding())
         rig.control.setDeadManEnabled(true)
         let task = rig.control.press(1, target: .robot, axis: "x", direction: 1)
         rig.control.release(1)
@@ -677,7 +691,7 @@ final class ControlTests: XCTestCase {
             ("another server", { $0.controller.leaveServer() }),
         ]
         for (name, way) in ways {
-            let rig = await ControlRig()
+            let rig = await ControlRig(.holding())
             await held(rig)
             await way(rig)
             await ended(rig)
@@ -698,7 +712,7 @@ final class ControlTests: XCTestCase {
             { $0.control.interrupt() },
         ]
         for way in ways {
-            let rig = await ControlRig()
+            let rig = await ControlRig(.holding())
             rig.control.setDeadManEnabled(true)
             let task = rig.control.press(1, target: .robot, axis: "x", direction: 1)
             await way(rig)
@@ -710,20 +724,20 @@ final class ControlTests: XCTestCase {
     }
 
     func testARobotThatPlaysALostLinkOrASlowOneAreRefused() async {
-        let server = CellServer()
+        let server = CellServer.holding()
         server.playing = true
         let playing = await ControlRig(server)
         playing.control.setDeadManEnabled(true)
         XCTAssertNil(playing.control.press(1, target: .robot, axis: "x", direction: 1))
         XCTAssertEqual(playing.error, "deadManBlockedMoving")
 
-        let rig = await ControlRig()
+        let rig = await ControlRig(.holding())
         rig.control.setDeadManEnabled(true)
         rig.rig.sockets.last.end()
         XCTAssertNil(rig.control.press(1, target: .robot, axis: "x", direction: 1))
         XCTAssertEqual(rig.error, "errNotConnected")
 
-        let slow = await ControlRig()
+        let slow = await ControlRig(.holding())
         slow.control.setDeadManEnabled(true)
         await slow.control.probeLink()
         XCTAssertNotNil(slow.control.link.lastMs)
@@ -734,7 +748,7 @@ final class ControlTests: XCTestCase {
     }
 
     func testAServerWithoutTheHeldJogIsRemembered() async {
-        let server = CellServer()
+        let server = CellServer.holding()
         server.commandStatus = 400
         server.commandBody = #"{"error":"Unknown command: jogStart"}"#
         let rig = await ControlRig(server)
