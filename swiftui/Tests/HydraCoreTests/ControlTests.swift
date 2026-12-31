@@ -71,7 +71,7 @@ final class CellServer: @unchecked Sendable {
         case "/api/robot/1/command":
             let name = (request.body.flatMap { HydraClient.object($0) })?["command"] as? String ?? ""
             if silent.contains(name) { throw TransportError.unreachable }
-            if !CellServer.known.contains(name) && !(continuousJog && ["jogStart", "jogStop"].contains(name)) {
+            if !CellServer.known.contains(name) && !(continuousJog && ["jogStart", "jogHeartbeat", "jogStop"].contains(name)) {
                 return reply(400, #"{"error":"Unknown command: \#(name)"}"#)
             }
             return reply(commandStatus, commandBody)
