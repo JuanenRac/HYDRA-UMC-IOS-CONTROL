@@ -170,7 +170,7 @@ final class ControllerTests: XCTestCase {
         let second = Rig(secrets: first.secrets, prefs: first.prefs, auth: auth)
         await second.controller.start()
         XCTAssertEqual(second.controller.screen, .locked)
-        XCTAssertFalse(second.controller.showsStop)
+        XCTAssertTrue(second.controller.showsStop, "STOP stays on the lock screen")
         XCTAssertTrue(second.transport.requests.isEmpty)
         await second.controller.unlock(reason: "test")
         XCTAssertEqual(second.controller.screen, .locked)
