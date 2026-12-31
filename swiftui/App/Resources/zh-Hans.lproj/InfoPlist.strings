@@ -1,3 +1,6 @@
 "NSLocalNetworkUsageDescription" = "连接本地网络上的 HYDRA-UMC 服务器。";
 "NSFaceIDUsageDescription" = "恢复已保存的会话前确认是您本人。";
 "NSCameraUsageDescription" = "读取服务器的配对二维码。";
+"NSBluetoothAlwaysUsageDescription" = "仅当您打开该页面时，通过蓝牙读取附近 HYDRA-UMC 设备的状态。";
+"NSMicrophoneUsageDescription" = "仅当您按下麦克风时，聆听您向助手口述的问题。";
+"NSSpeechRecognitionUsageDescription" = "将您的口述转换为给助手的文字；按下“发送”之前不会发送到任何地方。";

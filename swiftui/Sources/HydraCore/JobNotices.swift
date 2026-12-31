@@ -59,7 +59,6 @@ public extension HydraController {
 
     internal func tellFinishedJob(_ robot: String) {
         guard jobNotificationsEnabled, jobNoticeRation.take(robot, at: now()) else { return }
-        let translator = Translator(language: Translator.resolve(chosen: chosenLanguage, preferred: Locale.preferredLanguages))
-        localNotifier.post(id: JobNoticeRation.idPrefix + robot, title: "HYDRA-UMC", body: translator("noticesJobDone", ["robot": robot]))
+        localNotifier.post(id: JobNoticeRation.idPrefix + robot, title: "HYDRA-UMC", body: translate("noticesJobDone", ["robot": robot]))
     }
 }

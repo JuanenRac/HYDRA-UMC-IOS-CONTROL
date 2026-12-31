@@ -158,12 +158,12 @@ public enum SafetyLimitsAdmin {
     }
 
     private static func isBool(_ value: Any?) -> Bool? {
-        guard let number = value as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() else { return nil }
+        guard let number = value as? NSNumber, isJsonBool(number) else { return nil }
         return number.boolValue
     }
 
     private static func number(_ value: Any?) -> Double? {
-        guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else { return nil }
+        guard let number = value as? NSNumber, !isJsonBool(number) else { return nil }
         let d = number.doubleValue
         return d.isFinite ? d : nil
     }
@@ -424,18 +424,18 @@ public enum SafetyLimitsAdmin {
         if raised(before.auditMotionSeconds, after.auditMotionSeconds) { out.append(.auditLessOften) }
         var jogRaised = raised(before.defaultMaxAmount, after.defaultMaxAmount) || raised(before.defaultMaxAbsolute, after.defaultMaxAbsolute)
         var bedRaised = raised(before.defaultBedMaxC, after.defaultBedMaxC)
-        for row in before.rows {
-            let key = modelKey(row.model)
-            let had = [row.maxAmount, row.maxAbsolute, row.bedMaxC].contains { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-            guard let now = after.rows.first(where: { modelKey($0.model) == key }) else {
-                if had {
-                    jogRaised = jogRaised || !row.maxAmount.trimmingCharacters(in: .whitespaces).isEmpty || !row.maxAbsolute.trimmingCharacters(in: .whitespaces).isEmpty
-                    bedRaised = bedRaised || !row.bedMaxC.trimmingCharacters(in: .whitespaces).isEmpty
-                }
-                continue
+        // for every model named before or after: the limit that was really applied (its own, or the general one) against the one that will be
+        func effective(_ form: SafetyForm, _ key: String, _ value: (SafetyModelRow) -> String, _ general: String) -> String {
+            guard let row = form.rows.first(where: { modelKey($0.model) == key }) else { return general }
+            let own = value(row).trimmingCharacters(in: .whitespaces)
+            return own.isEmpty ? general : own
+        }
+        for key in Set((before.rows + after.rows).map { modelKey($0.model) }) where !key.isEmpty {
+            if raised(effective(before, key, { $0.maxAmount }, before.defaultMaxAmount), effective(after, key, { $0.maxAmount }, after.defaultMaxAmount))
+                || raised(effective(before, key, { $0.maxAbsolute }, before.defaultMaxAbsolute), effective(after, key, { $0.maxAbsolute }, after.defaultMaxAbsolute)) {
+                jogRaised = true
             }
-            if raised(row.maxAmount, now.maxAmount) || raised(row.maxAbsolute, now.maxAbsolute) { jogRaised = true }
-            if raised(row.bedMaxC, now.bedMaxC) { bedRaised = true }
+            if raised(effective(before, key, { $0.bedMaxC }, before.defaultBedMaxC), effective(after, key, { $0.bedMaxC }, after.defaultBedMaxC)) { bedRaised = true }
         }
         if jogRaised { out.append(.jogLimitRaised) }
         if bedRaised { out.append(.bedLimitRaised) }

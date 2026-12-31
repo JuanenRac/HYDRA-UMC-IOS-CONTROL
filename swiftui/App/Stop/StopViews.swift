@@ -51,12 +51,42 @@ struct RoundStopButton: View {
     }
 }
 
-/// What came of the last STOP: robot by robot, or the fixed "not confirmed" that stays until one is answered.
+/// What came of the last STOP: the fixed "not confirmed" that stays until one is answered, and robot by robot what each one said.
+/// On the lock screen only the counts are shown: no name of a robot or a person.
 struct StopBannerContent: View {
     @ObservedObject var model: AppModel
 
+    private var locked: Bool { model.controller.screen == .locked }
+
+    private var robotsWithoutAnswer: String {
+        let ids = model.controller.control.unconfirmedStops
+        return model.controller.robots.filter { ids.contains($0.robotId) }.map(\.name).joined(separator: ", ")
+    }
+
     var body: some View {
-        if model.controller.stopUnconfirmed {
+        VStack(spacing: 0) {
+            if model.controller.stopUnconfirmed { notConfirmed }
+            if !model.controller.control.unconfirmedStops.isEmpty && !locked { robotNotConfirmed }
+            if let result = model.controller.stopResult { answered(result) }
+        }
+    }
+
+    private var robotNotConfirmed: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill").accessibilityHidden(true)
+            Text(model.tr("stopRobotUnconfirmed", ["robots": robotsWithoutAnswer]))
+                .font(.system(size: 13, weight: .black))
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("stop-robot-unconfirmed")
+            Spacer(minLength: 0)
+        }
+        .foregroundColor(.white)
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.stop)
+    }
+
+    private var notConfirmed: some View {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: "exclamationmark.triangle.fill").accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
@@ -70,7 +100,9 @@ struct StopBannerContent: View {
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.stop)
-        } else if let result = model.controller.stopResult {
+    }
+
+    private func answered(_ result: StopAllResult) -> some View {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: result.needsAttention ? "exclamationmark.triangle.fill" : "checkmark.circle.fill").accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
@@ -79,7 +111,7 @@ struct StopBannerContent: View {
                         .accessibilityIdentifier("stop-result")
                     if !result.persisted { Text(model.tr("stopAllNotSaved")).font(.system(size: 12, weight: .bold)) }
                     if result.viaFallback { Text(model.tr("stopAllRobotByRobot")).font(.system(size: 12)) }
-                    ForEach(result.robots) { robot in
+                    ForEach(locked ? [] : result.robots) { robot in
                         Text(line(robot)).font(.system(size: 12, weight: robot.stopped ? .regular : .heavy))
                     }
                 }
@@ -93,7 +125,6 @@ struct StopBannerContent: View {
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(result.needsAttention ? Color(hex: 0xB71C1C) : Color(hex: 0x14532D))
-        }
     }
 
     private func line(_ robot: StoppedRobot) -> String {

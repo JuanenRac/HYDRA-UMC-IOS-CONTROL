@@ -43,9 +43,21 @@ jobs:
 
       - name: Make the Xcode project
         working-directory: swiftui
+        shell: bash
+        env:
+          XCODEGEN_VERSION: "2.49.1"
+          XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
         run: |
-          brew install xcodegen
-          xcodegen generate
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+          # the versions of the packages that were resolved last: every build takes the same ones
+          if [ -f xcode-packages.resolved ]; then
+            mkdir -p HydraControl.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
+            cp xcode-packages.resolved HydraControl.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          fi
 
       - name: Build for the iPhone simulator
         working-directory: swiftui
@@ -98,9 +110,21 @@ jobs:
 
       - name: Make the Xcode project
         working-directory: swiftui
+        shell: bash
+        env:
+          XCODEGEN_VERSION: "2.49.1"
+          XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
         run: |
-          brew install xcodegen
-          xcodegen generate
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+          # the versions of the packages that were resolved last: every build takes the same ones
+          if [ -f xcode-packages.resolved ]; then
+            mkdir -p HydraControl.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
+            cp xcode-packages.resolved HydraControl.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          fi
 
       - name: Build for a real iPhone without signing
         working-directory: swiftui

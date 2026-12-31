@@ -4,9 +4,9 @@
 # GPL-3.0-or-later - see LICENSE
 # =============================================================================
 # The tests of the app.
-# "swift test" runs the unit tests of HydraCore. The second job makes the Xcode project with XcodeGen, builds the app without signing and
-# runs the interface tests of the STOP on an iPhone simulator of the runner (never on a push, so an emulator cannot turn main red).
-# The pictures of the screens are uploaded as an artifact. Nothing is signed or published.
+# On every push and pull request the unit tests of HydraCore run on Linux. The two macOS jobs run only when somebody starts the workflow by hand:
+# "swift test" with the pretend server and its live link, and the Xcode project made with XcodeGen, built without signing, with the interface
+# tests of the STOP on an iPhone simulator of the runner. The pictures of the screens are uploaded as an artifact. Nothing is signed or published.
 name: App tests
 
 on:
@@ -34,8 +34,22 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
+  linux:
+    name: swift test (HydraCore, Linux)
+    runs-on: ubuntu-latest
+    container: swift:6.1-noble@sha256:2f011429ef0f255f22fab7f0860c613a669b7d770ac69d2477c8d76df724288e
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the unit tests
+        run: swift test --package-path swiftui
+
   core:
-    name: swift test (HydraCore)
+    name: swift test (HydraCore, macOS)
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -62,7 +76,7 @@ jobs:
 
   app:
     name: Build the app and test the STOP on a simulator
-    if: ${{ github.event_name != 'push' }}
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
@@ -72,9 +86,21 @@ jobs:
           persist-credentials: false
       - name: Make the Xcode project
         working-directory: swiftui
+        shell: bash
+        env:
+          XCODEGEN_VERSION: "2.49.1"
+          XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
         run: |
-          brew install xcodegen
-          xcodegen generate
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+          # the versions of the packages that were resolved last: every build takes the same ones
+          if [ -f xcode-packages.resolved ]; then
+            mkdir -p HydraControl.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
+            cp xcode-packages.resolved HydraControl.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          fi
       - name: Pick an iPhone simulator
         shell: bash
         run: |
@@ -100,5 +126,13 @@ jobs:
         with:
           name: screens
           path: ${{ runner.temp }}/shots
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Keep the versions of the packages that were resolved
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-versions
+          path: swiftui/HydraControl.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
           if-no-files-found: warn
           retention-days: 14

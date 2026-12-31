@@ -13,3 +13,4 @@
 "watch.stop.sent" = "STOPP angefordert";
 "watch.stop.refused" = "Das Telefon hat den STOPP nicht angenommen";
 "watch.stop.unreachable" = "Telefon nicht erreichbar. STOPP wurde nicht gesendet.";
+"watch.stop.unconfirmed" = "Keine Antwort vom Telefon: STOPP NICHT bestätigt. Erneut drücken oder den Hardware-Not-Aus benutzen.";

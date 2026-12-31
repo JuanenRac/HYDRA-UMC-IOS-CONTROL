@@ -12,6 +12,27 @@ public enum AppScreen: Equatable {
     case starting, welcome, locked, login, main
 }
 
+/// How a renewal of the session ended.
+public enum Renewal: Equatable, Sendable {
+    case renewed(String)
+    /// The server does not accept this session any more.
+    case refused
+    /// The server could not be asked: the session is kept.
+    case unreachable
+}
+
+/// Asks the system for a little more time, so that a STOP on its way is not cut when the person leaves the app. The closure gives it back.
+@MainActor
+public protocol BackgroundKeeper: AnyObject {
+    func begin() -> () -> Void
+}
+
+@MainActor
+public final class NoBackgroundKeeper: BackgroundKeeper {
+    public nonisolated init() {}
+    public func begin() -> () -> Void { {} }
+}
+
 public enum SecondFactorStep: Equatable {
     case none, needed, wrong
     case wait(seconds: Int)
@@ -44,6 +65,8 @@ public enum PrefKey {
     public static let strictBiometric = "hydra_strict_biometric"
     public static let dictation = "hydra_dictation"
     public static let dictationOnline = "hydra_dictation_online"
+    /// Seconds away from the app after which the lock comes back.
+    public static let relockSeconds = "hydra_relock_seconds"
 }
 
 @MainActor
@@ -110,7 +133,24 @@ public final class HydraController {
 
     public private(set) var stopsInFlight = 0 { didSet { changed() } }
     /// A STOP got no answer (until a later one does): the robots may still be moving.
-    public private(set) var stopUnconfirmed = false { didSet { changed() } }
+    public private(set) var stopUnconfirmed = false {
+        didSet {
+            if !stopUnconfirmed { leaveWarned = false }
+            changed()
+        }
+    }
+    /// The server says a global stop holds every robot back.
+    public private(set) var globalStopLatched = false { didSet { changed() } }
+    public private(set) var releasingGlobalStop = false { didSet { changed() } }
+    /// Seconds away from the app after which the lock comes back (0: at once).
+    public private(set) var relockSeconds = HydraController.relockDefault { didSet { changed() } }
+    public static let relockDefault = 60
+    public static let relockChoices = [0, 60, 300]
+    private var leftAt: Date?
+    /// The person was already told that a STOP has no confirmation and asked to leave anyway.
+    private var leaveWarned = false
+    private var cancelRenewRetry: (() -> Void)?
+    private let background: BackgroundKeeper
     public private(set) var stopResult: StopAllResult? { didSet { changed() } }
 
     public private(set) var tlsSettings = TlsSettings() { didSet { changed() } }
@@ -138,7 +178,7 @@ public final class HydraController {
     var budget = RenewalBudget()
     private var renewingSocket = false
     /// The renewal on its way and the client it belongs to: its token never goes to another one.
-    private var renewal: (client: HydraClient, task: Task<String?, Never>)?
+    private var renewal: (client: HydraClient, task: Task<Renewal, Never>)?
     /// Rises with every sign-in and sign-out: an answer of an earlier session is dropped.
     private var generation = 0
     /// The app is in the background: no socket is opened until it comes back.
@@ -146,7 +186,8 @@ public final class HydraController {
 
     public init(transport: HttpTransport, discoveryTransport: HttpTransport, secrets: SecretStore, prefs: PrefsStore, auth: DeviceAuth, appVersion: String,
                 sockets: LiveSocketTransport, cache: CacheStore, schedule: @escaping Scheduler = standardScheduler, now: @escaping () -> Date = Date.init, push: PushPlatform = NoPush(),
-                localNotifier: LocalNotifier = NoLocalNotifier()) {
+                localNotifier: LocalNotifier = NoLocalNotifier(), background: BackgroundKeeper = NoBackgroundKeeper()) {
+        self.background = background
         self.push = push
         self.localNotifier = localNotifier
         self.socket = LiveSocket(transport: sockets, schedule: schedule)
@@ -168,6 +209,36 @@ public final class HydraController {
     }
 
     func changed() { onChange?() }
+
+    /// A text of the catalog in the language of the app.
+    func translate(_ key: String, _ values: [String: String] = [:]) -> String {
+        Translator(language: Translator.resolve(chosen: chosenLanguage, preferred: Locale.preferredLanguages))(key, values)
+    }
+
+    /// Keeps the app alive until this send ends, and tells on the phone if it ended with a STOP without confirmation while nobody was looking.
+    @discardableResult
+    func holdBackground(_ task: Task<Void, Never>?) -> Task<Void, Never>? {
+        guard let task else { return nil }
+        let end = background.begin()
+        return Task { @MainActor in
+            await task.value
+            self.tellUnconfirmedInBackground()
+            end()
+        }
+    }
+
+    private func tellUnconfirmedInBackground() {
+        guard paused, stopUnconfirmed || !control.unconfirmedStops.isEmpty else { return }
+        localNotifier.post(id: "hydra-stop-unconfirmed", title: "HYDRA-UMC", body: translate("errStopNotConfirmed"))
+    }
+
+    /// A STOP is on its way or has no confirmation.
+    public var stopPending: Bool { stopsInFlight > 0 || stopUnconfirmed || control.stopPendingOnARobot }
+
+    public func setRelockSeconds(_ seconds: Int) {
+        relockSeconds = max(0, seconds)
+        prefs.set(String(relockSeconds), PrefKey.relockSeconds)
+    }
 
     /// Changes what is shown of the cell, without saying it came from the server.
     func changeCell(_ change: (inout CellState) -> Void) {
@@ -197,8 +268,8 @@ public final class HydraController {
     public var biometricAvailable: Bool { auth.isAvailable }
     public var lastUsername: String { prefs.string(PrefKey.username) ?? "" }
     public var signedIn: Bool { screen == .main }
-    /// The STOP exists only with a session in use: before it there is no server to stop.
-    public var showsStop: Bool { screen == .main }
+    /// The STOP exists only with a session: before it there is no server to stop. It stays on the lock screen, where it asks before it is sent.
+    public var showsStop: Bool { screen == .main || (screen == .locked && client != nil) }
 
     public var skipMobileAndVpn: Bool {
         get { prefs.bool(PrefKey.skipMobileVpn) }
@@ -241,6 +312,7 @@ public final class HydraController {
         biometricEnabled = prefs.bool(PrefKey.biometric)
         rememberMe = prefs.bool(PrefKey.rememberMe)
         chosenLanguage = prefs.string(PrefKey.language)
+        relockSeconds = prefs.string(PrefKey.relockSeconds).flatMap { Int($0) }.map { max(0, $0) } ?? HydraController.relockDefault
         savedServers = prefs.codable([SavedServer].self, PrefKey.savedServers) ?? []
         pushEnabled = prefs.bool(PrefKey.push)
         jobNotificationsEnabled = prefs.bool(PrefKey.jobNotifications)
@@ -284,7 +356,7 @@ public final class HydraController {
     @discardableResult
     public func leaveServer() -> Bool {
         guard screen == .main else { return false }
-        guard stopsInFlight == 0, !stopUnconfirmed else {
+        guard !stopPending else {
             message = Message("errStopNotConfirmed")
             return false
         }
@@ -309,6 +381,9 @@ public final class HydraController {
         pushState = .off
         stopResult = nil
         stopUnconfirmed = false
+        globalStopLatched = false
+        releasingGlobalStop = false
+        leftAt = nil
         secondFactor = .none
     }
 
@@ -384,9 +459,10 @@ public final class HydraController {
 
     private func showSavedState() {
         guard let scope = cacheScope, let saved = cache.load(scope: scope) else { return }
+        showingSavedData = true
         cell = CellState(saved.state)
         stateTime = saved.savedAt
-        showingSavedData = true
+        control.adoptSelection()
     }
 
     /// Reads the state and opens the live link. Also what "Try again" does.
@@ -402,14 +478,21 @@ public final class HydraController {
         }
         socket.connect(address: client.address, tls: client.usesTls, token: token)
         startMetrics()
+        if !client.infoRead {
+            _ = await client.hydraInfo()
+            if mine == generation { changed() }
+        }
     }
 
     /// The app went to the background: nothing is left to a connection the system may suspend.
     public func pause() {
         paused = true
         guard screen == .main else { return }
-        // leaving the app ends a held jog
+        leftAt = now()
+        // leaving the app ends a held jog, and the system is asked for the time its stop needs
         control.interrupt()
+        let runner = control.deadMan
+        if runner.stopping { holdBackground(Task { @MainActor in await runner.waitStops() }) }
         flushCache()
         pauseLive()
     }
@@ -418,6 +501,13 @@ public final class HydraController {
     public func resumeLive() async {
         paused = false
         guard screen == .main, link == .disconnected else { return }
+        let away = leftAt.map { now().timeIntervalSince($0) }
+        leftAt = nil
+        if let away, biometricEnabled, auth.isAvailable, away >= Double(relockSeconds) {
+            message = nil
+            screen = .locked
+            return
+        }
         await connect()
     }
 
@@ -428,6 +518,8 @@ public final class HydraController {
         cancelMetrics = nil
         cancelSave?()
         cancelSave = nil
+        cancelRenewRetry?()
+        cancelRenewRetry = nil
         canOta = nil
     }
 
@@ -448,6 +540,7 @@ public final class HydraController {
         noticeFinishedJobs(before: before, after: robots)
         stateTime = now()
         showingSavedData = false
+        control.stateArrived()
         scheduleSave()
     }
 
@@ -467,6 +560,30 @@ public final class HydraController {
             control.claimsPushed(report)
         case .canOtaProgress(let report):
             if let progress = CanOtaProgress(message: report) { canOta = progress }
+        case .stopState(let latched):
+            globalStopSeen(latched: latched)
+        }
+    }
+
+    func globalStopSeen(latched: Bool) {
+        if globalStopLatched != latched { globalStopLatched = latched }
+    }
+
+    /// Lets the robots move again after a global stop. The screen asks before; the server takes it from an administrator only.
+    public func releaseGlobalStop() async {
+        guard screen == .main, let client, globalStopLatched, !releasingGlobalStop, control.role == "admin" else { return }
+        let mine = generation
+        releasingGlobalStop = true
+        defer { releasingGlobalStop = false }
+        do {
+            try await client.releaseStopAll()
+            guard mine == generation else { return }
+            globalStopSeen(latched: false)
+            message = Message("globalStopReleased")
+            await refresh()
+        } catch {
+            guard mine == generation else { return }
+            message = Message("errGlobalStopRelease")
         }
     }
 
@@ -480,14 +597,28 @@ public final class HydraController {
         let mine = generation
         Task { [weak self] in
             guard let self else { return }
-            let token = await self.renew(client)
+            let outcome = await self.renew(client)
             self.renewingSocket = false
             guard mine == self.generation, self.screen == .main else { return }
-            if let token {
+            switch outcome {
+            case .renewed(let token):
                 if !self.paused { self.socket.connect(address: client.address, tls: client.usesTls, token: token) }
-            } else {
+            case .refused:
                 self.dropSession(Message("errSessionEnded"))
+            case .unreachable:
+                // nothing was refused: the session is kept and asked again later
+                self.budget.reset()
+                self.retryRenewal()
             }
+        }
+    }
+
+    private func retryRenewal() {
+        cancelRenewRetry?()
+        cancelRenewRetry = schedule(LiveSocket.maxDelay) { [weak self] in
+            guard let self, !self.paused else { return }
+            self.cancelRenewRetry = nil
+            self.socketRefused()
         }
     }
 
@@ -563,9 +694,15 @@ public final class HydraController {
             }
         } catch TransportError.tls {
             message = Message("errTlsFailed")
-        } catch is ApiError {
+        } catch let error as ApiError {
             logTelemetry("sign-in refused")
-            message = Message("errLoginFailed")
+            if error.isRateLimited {
+                message = Message("errLoginWait", ["seconds": String(error.retryAfter ?? TotpCode.defaultWaitSeconds)])
+            } else if error.status == 401 || error.status == 403 {
+                message = Message("errLoginFailed")
+            } else {
+                message = Message("errServerError", ["status": String(error.status)])
+            }
         } catch {
             message = Message("errNoAnswer")
         }
@@ -583,6 +720,7 @@ public final class HydraController {
     }
 
     public func logout() {
+        if warnBeforeLeaving() { return }
         let leaving = client
         let refresh = leaving.flatMap { sessions($0.address).refreshToken }
         dropSession()
@@ -591,7 +729,17 @@ public final class HydraController {
         }
     }
 
-    private func dropSession(_ reason: Message? = nil) {
+    /// With a STOP without confirmation, the first order to leave only says so; the second one is obeyed.
+    private func warnBeforeLeaving() -> Bool {
+        guard stopPending, !leaveWarned else { return false }
+        leaveWarned = true
+        message = Message("errStopPendingLeave")
+        return true
+    }
+
+    private func dropSession(_ given: Message? = nil) {
+        // a session that ends by itself never hides that a STOP has no confirmation
+        let reason = given != nil && stopPending ? Message("errStopSessionEnded") : given
         logTelemetry("session closed")
         if let address = client?.address {
             // while the client still has its token
@@ -604,22 +752,29 @@ public final class HydraController {
         screen = .login
     }
 
-    func renew(_ of: HydraClient) async -> String? {
+    func renew(_ of: HydraClient) async -> Renewal {
         if let renewal, renewal.client === of { return await renewal.task.value }
-        let task = Task { [weak self] () -> String? in
-            guard let self, of === self.client else { return nil }
+        let task = Task { [weak self] () -> Renewal in
+            guard let self, of === self.client else { return .refused }
             let kept = self.sessions(of.address)
-            guard let refresh = kept.refreshToken, let user = kept.username else { return nil }
+            guard let refresh = kept.refreshToken, let user = kept.username else { return .refused }
             let mine = self.generation
-            guard let grant = try? await of.refresh(refresh), mine == self.generation else { return nil }
-            of.authToken = grant.token
-            kept.save(token: grant.token, username: user, refreshToken: grant.refreshToken, replaceRefreshToken: false)
-            return grant.token
+            do {
+                let grant = try await of.refresh(refresh)
+                guard mine == self.generation else { return .refused }
+                of.authToken = grant.token
+                kept.save(token: grant.token, username: user, refreshToken: grant.refreshToken, replaceRefreshToken: false)
+                return .renewed(grant.token)
+            } catch let error as ApiError where error.status == 401 || error.status == 403 {
+                return .refused
+            } catch {
+                return .unreachable
+            }
         }
         renewal = (of, task)
-        let token = await task.value
+        let outcome = await task.value
         if renewal?.client === of { renewal = nil }
-        return token
+        return outcome
     }
 
     // MARK: - Reading
@@ -647,22 +802,28 @@ public final class HydraController {
     public func stopAll() async {
         guard showsStop, let client else { return }
         let mine = generation
-        // the global STOP ends any held jog first: its own stop goes out before and together with this one
+        // the global STOP ends any held jog first: its own stop goes out before and together with this one, and nothing that waits leaves after it
         control.interrupt()
+        control.dropAllWaiting()
+        let end = background.begin()
+        leaveWarned = false
         stopsInFlight += 1
         noticesTick()
         defer {
             stopsInFlight -= 1
             noticesTick()
+            tellUnconfirmedInBackground()
+            end()
         }
         let outcome = await GlobalStop.run(client: client, roster: roster, sequence: sequence)
         guard mine == generation else { return }
         if case .answered = outcome { logTelemetry("STOP answered") } else { logTelemetry("STOP not confirmed") }
         switch outcome {
         case .answered(let result):
-            stopUnconfirmed = false
+            // one robot that did not confirm is a STOP without confirmation
+            stopUnconfirmed = result.failedCount > 0
             stopResult = result
-            control.stoppedAll()   // the server disarms every jog on a global stop
+            control.stoppedAll(result)   // the server disarms every jog on a global stop
             var next = cell
             for entry in result.robots where entry.stopped {
                 if let robotId = entry.robotId { next.markStopped(controllerId: entry.controllerId, robotId: robotId) }
@@ -713,7 +874,13 @@ public final class HydraController {
         pendingPairing = nil
         // a paired server is reached over TLS and must present this certificate
         // a session given before this certificate was named is not sent to it: the person signs in again
-        if signedIn, client?.address.key == offer.address.key { dropSession() }
+        if signedIn, client?.address.key == offer.address.key {
+            if warnBeforeLeaving() {
+                pendingPairing = offer
+                return
+            }
+            dropSession()
+        }
         discard(offer.address)
         setTls(tlsSettings.withPin(offer.fingerprint, for: offer.address))
         keep(SavedServer(address: offer.address, name: offer.name, useTls: true))

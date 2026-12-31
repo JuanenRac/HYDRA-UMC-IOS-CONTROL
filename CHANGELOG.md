@@ -6,6 +6,21 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **STOP goes first:** what was waiting to be sent to a robot (a slider, a queued step, a work being read) is dropped by STOP or safe mode, also before a repeat after the session is renewed. The orders of one robot leave one after another.
+- **A robot is shown stopped only once the server confirms it.** A robot without confirmation is named in a banner until a later STOP or safe mode is answered; if any robot of the general STOP fails, the whole STOP stays unconfirmed. Safe mode and pause are repeated like STOP.
+- **Nothing moves on data that is not live,** with a STOP without confirmation, or after the answer to a movement was lost (the server is read again first). A lost link is noticed within about five seconds. A missing joint is never taken as zero, and a base outside its range only turns back.
+- **PLAY is off while a robot runs or is paused.** A paused robot offers Continue and, apart, Start from point 1, which always asks. A second touch of Pause sends nothing. PLAY and HOME/RESET name every combined robot that will move and always ask when there is more than one.
+- **The chosen robot is never swapped for another** when it leaves the installation.
+- **The lock screen keeps STOP** (it asks before sending), and the lock comes back after the app has been away for one minute (configurable).
+- **Leaving with an unconfirmed STOP asks twice,** and a session that ends by itself says that the STOP has no confirmation. A STOP on its way is not cut when the app goes to the background.
+- A server that cannot be reached while the session is renewed no longer signs you out; a busy or failing server is no longer reported as a wrong password.
+- The global stop of the server is shown, and an administrator can release it from the Control page.
+- The held jog is only offered when the server announces that it supports it.
+- Safety limits: removing a model or emptying a field asks again when it raises what was applied.
+- A selected work is shown only once the server loaded it. Stop results and messages are announced to screen readers.
+- Apple Watch: a STOP that left and got no answer says it is not confirmed.
+- Texts: the safe mode sentences of the read-only and listen-only notices, where to turn switches on, translated PLAY, PAUSE and order names, the three system permission texts in the eight languages, and unused texts removed.
+
 - **A jog of the arm starts where its joints put the tool,** not at the stored position: after HOME or after turning the base, a small step no longer swings the base or the shoulder. A step that would swing a joint more than 20 degrees is not sent.
 - **A model this app has no kinematics for is not jogged in X, Y, Z:** the app says so and sends nothing. Turning the base of a Parol6 also sends the new position.
 
@@ -13,6 +28,7 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- The tests of the rules run on Linux on every change; the macOS jobs start only by hand, with XcodeGen pinned to a version and its checksum.
 - The SDK is pinned to its release 0.8.0.2: every reference to HYDRA-UMC-SDK in this repository names the tag v0.8.0.2.
 - The server answers of the tests are copied again from that release of the SDK (they add the operator PIN routes).
 - The copy of the document policy takes the canonical text of the SDK: a `package.json` that does not hold what is expected is refused with a message instead of raising.

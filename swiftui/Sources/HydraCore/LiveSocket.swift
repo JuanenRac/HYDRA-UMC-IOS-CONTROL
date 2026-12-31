@@ -40,6 +40,8 @@ public enum LiveMessage {
     case delta([String: Any])
     case claims([String: Any])
     case canOtaProgress([String: Any])
+    /// Whether the server holds every robot back after a global stop.
+    case stopState(latched: Bool)
 }
 
 @MainActor
@@ -157,6 +159,10 @@ public final class LiveSocket {
         switch message["type"] as? String ?? "" {
         case "claims": onMessage?(.claims(message))
         case "canota_progress": onMessage?(.canOtaProgress(message))
+        case "stop-state" where (message["schema"] as? Int) == 2:
+            if let state = message["state"] as? [String: Any], let software = state["software"] as? String {
+                onMessage?(.stopState(latched: software == "stopped"))
+            }
         case "delta" where (message["schema"] as? Int) == 2 && message["robotId"] != nil: onMessage?(.delta(message))
         case "settings", "delta":
             if let payload = message["payload"] as? [String: Any] { onMessage?(.settings(payload)) }

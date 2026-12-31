@@ -16,6 +16,8 @@ public struct RobotInfo: Equatable, Sendable, Identifiable {
     public var enabled: Bool
     public var isPlaying: Bool
     public var isPaused: Bool
+    /// The robots the server moves together with this one.
+    public var combinedWith: [Int]
     /// Set only when a job ran to its own end.
     public var isFinished: Bool
     public var x, y, z: Double
@@ -45,6 +47,7 @@ public struct RobotInfo: Equatable, Sendable, Identifiable {
         isPlaying = (playback["isPlaying"] ?? playback["playing"]) as? Bool == true
         isPaused = (playback["isPaused"] ?? playback["paused"]) as? Bool == true
         isFinished = playback["isFinished"] as? Bool == true || playback["finished"] as? Bool == true
+        combinedWith = (raw["combinedWith"] as? [Any] ?? []).compactMap { ($0 as? NSNumber)?.intValue }.filter { $0 != robotId }
         speed = number(playback["speed"], 100)
         acceleration = number(playback["acceleration"], 100)
         let pos = map(raw["pos"])

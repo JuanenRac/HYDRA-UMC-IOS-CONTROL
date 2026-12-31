@@ -2,7 +2,9 @@
 // who connects, the ecosystem, the assistant and the check of the connection. The rules of the published app, without a screen.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import Foundation
+#if canImport(CryptoKit)
 import CryptoKit
+#endif
 
 // MARK: - Why a read did not work
 
@@ -287,7 +289,7 @@ public enum ServerSecurity {
     ]
 
     private static func option(_ json: Any?) -> ServerOption? {
-        guard let json = json as? [String: Any], let number = json["value"] as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() else { return nil }
+        guard let json = json as? [String: Any], let number = json["value"] as? NSNumber, isJsonBool(number) else { return nil }
         let source: OptionSource
         switch json["source"] as? String {
         case "env": source = .env
@@ -382,8 +384,7 @@ public extension HydraClient {
         do {
             return try await attempt()
         } catch let error as ApiError where error.isSessionProblem {
-            guard let renewer = tokenRenewer, let token = await renewer() else { throw error }
-            authToken = token
+            try await renewSession(after: error)
             return try await attempt()
         }
     }
@@ -537,7 +538,7 @@ public enum AuditRecord {
 
     private static func describe(_ value: Any) -> String {
         if let number = value as? NSNumber {
-            return CFGetTypeID(number) == CFBooleanGetTypeID() ? (number.boolValue ? "true" : "false") : number.stringValue
+            return isJsonBool(number) ? (number.boolValue ? "true" : "false") : number.stringValue
         }
         if let text = value as? String { return text }
         return "\(value)"

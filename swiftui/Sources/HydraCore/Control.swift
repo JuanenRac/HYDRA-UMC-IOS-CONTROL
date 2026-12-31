@@ -61,14 +61,26 @@ public final class RobotControl {
     public private(set) var workFiles: [String]?
     public private(set) var workBusy = false
     public private(set) var held: Set<Int> = []
+    /// Robots with a STOP or a safe mode order on its way, and those whose order got no confirmation.
+    public private(set) var stoppingRobots: [Int: Int] = [:]
+    public private(set) var unconfirmedStops: Set<Int> = []
+    /// Robots with a movement whose answer was lost: nothing else moves them until the server is read again.
+    public private(set) var uncertain: Set<Int> = []
+    /// A pause or a continue that the server has not answered yet.
+    public private(set) var pausePending: Set<Int> = []
+    /// The write of each robot that is last in line: the writes of one robot leave one after another, a STOP never waits.
+    private var queues: [Int: Task<Void, Never>] = [:]
+    /// Rises with every STOP of a robot: what was waiting from before it is dropped.
+    private var stopEpochs: [Int: Int] = [:]
+    /// Which press of a held button owns the mark of each robot.
+    private var presses: [Int: Int] = [:]
     public var velocity = DeadManSettings.velocityDefault
     public private(set) var link = LinkHealth()
     private var probing = false
 
     private(set) var revisions = RevisionTracker()
     private var jogsInFlight: [Int: Int] = [:]
-    private var generation: [Int: Int] = [:]
-    private var pending: [String: Task<Void, Never>] = [:]
+    private var pending: [String: (robots: [Int], task: Task<Void, Never>)] = [:]
     private var renewingClaim = false
     /// The client a held jog started with: its stop leaves through it even while the session is being closed.
     private var jogClient: HydraClient?
@@ -174,9 +186,16 @@ public final class RobotControl {
     /// Nothing of a session survives it. Held jogs were interrupted before.
     func reset() {
         interrupt()
-        for task in pending.values { task.cancel() }
+        for entry in pending.values { entry.task.cancel() }
         pending = [:]
         jogsInFlight = [:]
+        queues = [:]
+        stopEpochs = [:]
+        stoppingRobots = [:]
+        unconfirmedStops = []
+        uncertain = []
+        pausePending = []
+        presses = [:]
         selectedRobotId = nil
         claims = []
         claimsPushedAt = nil
@@ -197,10 +216,44 @@ public final class RobotControl {
         link.reset()
     }
 
-    func stoppedAll() {
+    func stoppedAll(_ result: StopAllResult) {
         jogArmedUntil = [:]
+        for entry in result.robots where entry.stopped {
+            if let robotId = entry.robotId { unconfirmedStops.remove(robotId) }
+        }
         app.changed()
     }
+
+    /// A state of the server arrived: what was not known is known now, and the robot in view stays the same one.
+    func stateArrived() {
+        uncertain = []
+        if selectedRobotId == nil {
+            selectedRobotId = app.robots.first?.robotId
+        } else if selectedGone {
+            interrupt()
+        }
+    }
+
+    /// Everything that waits to be sent to these robots is dropped (a STOP is about to leave for them).
+    func dropWaiting(_ robotIds: [Int]) {
+        for id in robotIds { stopEpochs[id, default: 0] += 1 }
+        for (key, entry) in pending where entry.robots.contains(where: robotIds.contains) {
+            entry.task.cancel()
+            pending[key] = nil
+        }
+    }
+
+    func dropAllWaiting() {
+        dropWaiting(app.robots.map(\.robotId))
+        for entry in pending.values { entry.task.cancel() }
+        pending = [:]
+    }
+
+    /// A STOP of one robot is on its way or has no confirmation.
+    public var stopPendingOnARobot: Bool { !stoppingRobots.isEmpty || !unconfirmedStops.isEmpty }
+
+    /// What is on screen is what the server says now: the live link is up and it is not the copy saved on the phone.
+    public var liveData: Bool { app.linkOk && !app.showingSavedData }
 
     private func say(_ key: String, _ values: [String: String] = [:]) {
         app.message = Message(key, values)
@@ -208,7 +261,19 @@ public final class RobotControl {
 
     // MARK: - The robot in view
 
-    public var selected: RobotInfo? { app.robots.first { $0.robotId == selectedRobotId } ?? app.robots.first }
+    /// The chosen robot, or the first one while none was chosen. A chosen robot that went away is replaced by nobody.
+    public var selected: RobotInfo? {
+        guard let selectedRobotId else { return app.robots.first }
+        return app.robots.first { $0.robotId == selectedRobotId }
+    }
+
+    /// The robot that was in view is no longer there: the person has to choose another one.
+    public var selectedGone: Bool { selectedRobotId != nil && selected == nil && !app.robots.isEmpty }
+
+    /// The names of every robot an order of this one moves: itself and the ones combined with it.
+    public func movingRobotNames(_ robotId: Int) -> [String] {
+        ([robotId] + (info(robotId)?.combinedWith ?? [])).compactMap { info($0)?.name }
+    }
 
     public func select(_ robotId: Int) {
         if robotId != selected?.robotId { interrupt() }
@@ -238,10 +303,30 @@ public final class RobotControl {
 
     private static func isStopping(_ command: String) -> Bool { command == "stop" || command == "disable" }
 
+    private static func isPause(_ command: String, _ params: [String: Any]?) -> Bool { command == "pause" && params?["paused"] as? Bool == true }
+
+    /// The orders that can make a robot move.
+    private static func isMotion(_ command: String, _ params: [String: Any]?) -> Bool {
+        ["jog", "table", "reset", "play", "trajectory", "joints"].contains(command) || (command == "pause" && !isPause(command, params))
+    }
+
+    /// Why nothing may move these robots now, or nil.
+    private func motionRefusal(_ robotIds: [Int]) -> String? {
+        if app.stopsInFlight > 0 || app.stopUnconfirmed || robotIds.contains(where: { stoppingRobots[$0] != nil || unconfirmedStops.contains($0) }) {
+            return "errStopNotConfirmed"
+        }
+        if !liveData || robotIds.contains(where: uncertain.contains) { return "errStaleData" }
+        return nil
+    }
+
+    /// Writes of one movement that stand or fall together.
+    private final class Group { var failed = false }
+
     /// Gates a command, shows its effect at once and sends it. The checks and the effect happen before this returns; the task is the send.
-    /// nil when nothing is going to be sent.
+    /// `applied` changes what is shown only once the server accepted the command. nil when nothing is going to be sent.
     @discardableResult
     private func issue(_ command: String, params: [String: Any]? = nil, robot: Int? = nil, combined: Bool = false, debounced: Bool = false,
+                       group: Group? = nil, applied: ((inout [String: Any]) -> Void)? = nil, finished: (@MainActor () -> Void)? = nil,
                        change: (inout [String: Any]) -> Void) -> Task<Void, Never>? {
         let stopping = RobotControl.isStopping(command)
         if listenOnly && !stopping { return nil }
@@ -283,44 +368,97 @@ public final class RobotControl {
         }
         var affected = [robotId]
         if combined { affected += (target?["combinedWith"] as? [Any] ?? []).compactMap { ($0 as? NSNumber)?.intValue } }
-        var before: [(robotId: Int, raw: [String: Any], generation: Int)] = []
+        if RobotControl.isMotion(command, params), let refusal = motionRefusal(affected) {
+            say(refusal)
+            return nil
+        }
+        var changes: [(robotId: Int, before: [String: Any], after: [String: Any])] = []
         app.changeCell { cell in
             for id in affected {
                 guard var value = cell.robot(id)?.raw else { continue }
                 let snapshot = value
                 change(&value)
                 cell.setRobot(id, value)
-                generation[id, default: 0] += 1
-                before.append((id, snapshot, generation[id, default: 0]))
+                changes.append((id, snapshot, value))
             }
         }
         var payload: [String: Any] = ["command": command]
         if let params { payload["params"] = params }
+        // only what this command changed, and only while it still says what this command put there: newer data is never written over
         let rollback: @MainActor () -> Void = { [weak self] in
+            group?.failed = true
             guard let self else { return }
             self.app.changeCell { cell in
-                // a newer command of the same robot has started: this failure is stale
-                for entry in before where self.generation[entry.robotId] == entry.generation { cell.setRobot(entry.robotId, entry.raw) }
+                for entry in changes {
+                    guard var value = cell.robot(entry.robotId)?.raw else { continue }
+                    Tree.undo(&value, before: entry.before, after: entry.after)
+                    cell.setRobot(entry.robotId, value)
+                }
             }
+        }
+        let accept: @MainActor () -> Void = { [weak self] in
+            guard let self, let applied else { return }
+            self.app.changeCell { cell in
+                for id in affected {
+                    guard var value = cell.robot(id)?.raw else { continue }
+                    applied(&value)
+                    cell.setRobot(id, value)
+                }
+            }
+        }
+        if stopping {
+            dropWaiting(affected)
+            for id in affected { stoppingRobots[id, default: 0] += 1 }
+        }
+        let ticket = affected.map { stopEpochs[$0] ?? 0 }
+        let stillWanted: @MainActor () -> Bool = { [weak self] in
+            guard let self else { return false }
+            return stopping || (group?.failed != true && ticket == affected.map { self.stopEpochs[$0] ?? 0 })
         }
         let isJog = command == "jog" || command == "table"
-        if !debounced {
-            if isJog { jogsInFlight[robotId, default: 0] += 1 }
-            return Task { @MainActor in
-                await self.deliver(command, robotId: robotId, payload: payload, client: client, rollback: rollback)
-                if isJog { self.finishedJog(robotId) }
+        if isJog { jogsInFlight[robotId, default: 0] += 1 }
+        let send: @MainActor () async -> Void = {
+            if stillWanted() {
+                await self.deliver(command, robotId: robotId, affected: affected, payload: payload, client: client,
+                                   stillWanted: stillWanted, rollback: rollback, accept: accept)
+            } else {
+                rollback()
+                self.app.changed()
             }
+            if isJog { self.finishedJog(robotId) }
+            if stopping && client === self.app.client {
+                for id in affected {
+                    let left = (self.stoppingRobots[id] ?? 1) - 1
+                    self.stoppingRobots[id] = left <= 0 ? nil : left
+                }
+                self.app.changed()
+            }
+            finished?()
         }
+        // a stop goes out at once
+        if stopping { return Task { @MainActor in await send() } }
+        if !debounced { return queued(robotId, send) }
         // a burst of a slider becomes one send once it settles
-        pending[command]?.cancel()
+        let key = "\(robotId)/\(command)"
+        pending[key]?.task.cancel()
         let wait = UInt64(debounceSeconds * 1_000_000_000)
         let task = Task { @MainActor in
             try? await Task.sleep(nanoseconds: wait)
             if Task.isCancelled { return }
-            self.pending[command] = nil
-            await self.deliver(command, robotId: robotId, payload: payload, client: client, rollback: rollback)
+            self.pending[key] = nil
+            await self.queued(robotId, send).value
         }
-        pending[command] = task
+        pending[key] = (affected, task)
+        return task
+    }
+
+    private func queued(_ robotId: Int, _ send: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
+        let previous = queues[robotId]
+        let task = Task { @MainActor in
+            await previous?.value
+            await send()
+        }
+        queues[robotId] = task
         return task
     }
 
@@ -332,45 +470,83 @@ public final class RobotControl {
 
     public func jogInFlight(_ robotId: Int) -> Bool { (jogsInFlight[robotId] ?? 0) > 0 }
 
-    private func deliver(_ command: String, robotId: Int, payload: [String: Any], client: HydraClient, rollback: @MainActor () -> Void) async {
+    private func deliver(_ command: String, robotId: Int, affected: [Int], payload: [String: Any], client: HydraClient,
+                         stillWanted: @escaping @MainActor () -> Bool, rollback: @MainActor () -> Void, accept: @MainActor () -> Void) async {
         // the session changed before it left: nothing of an earlier session is sent
         guard client === app.client else { return }
+        let stopping = RobotControl.isStopping(command)
         do {
-            let answer = try await postConditionally(command, robotId: robotId, payload: payload, client: client)
+            let answer = try await postConditionally(command, robotId: robotId, payload: payload, client: client, stillWanted: stillWanted)
             guard client === app.client else { return }
             if let warnings = answer["warnings"] as? [Any], !warnings.isEmpty {
                 // a 200 that applied nothing is a failure
                 rollback()
-                say("errCommandNotApplied", ["command": command, "reason": warnings.map { ($0 as? [String: Any])?["message"] as? String ?? "\($0)" }.joined(separator: "; ")])
+                if stopping { unconfirmedStops.formUnion(affected) }
+                say("errCommandNotApplied", ["command": commandName(command), "reason": warnings.map { ($0 as? [String: Any])?["message"] as? String ?? "\($0)" }.joined(separator: "; ")])
                 return
             }
+            accept()
             app.message = nil
-            if command == "stop" { jogArmedUntil[robotId] = nil }   // the server disarms the jog on a stop
+            if stopping {
+                unconfirmedStops.subtract(affected)
+                for id in affected { jogArmedUntil[id] = nil }   // the server disarms the jog on a stop
+            }
+            app.changed()
+        } catch is CommandDropped {
+            // a STOP arrived before this left: nothing is said and nothing is moved
+            rollback()
             app.changed()
         } catch {
             guard client === app.client else { return }
             rollback()
-            app.message = describe(error, command: command)
-            if let error = error as? ApiError {
+            if stopping { unconfirmedStops.formUnion(affected) }
+            let api = error as? ApiError
+            let lost = api == nil && !stopping && RobotControl.isMotion(command, payload["params"] as? [String: Any])
+                && (error as? TransportError) != .tls
+            app.message = lost ? Message("errOutcomeUnknown", ["command": commandName(command)]) : describe(error, command: command)
+            if lost {
+                uncertain.formUnion(affected)
+                app.changed()
+                await app.refresh()
+                return
+            }
+            if let error = api {
                 if command == "reset" && error.isUnknownCommand { homeResetSupported = false }
                 if command == "trajectory" && error.isUnknownCommand { worksSupported = false }
                 if error.isRevisionMismatch { await readAgain(robotId) }
                 if error.isJogNotArmed { jogArmedUntil[robotId] = nil }
+                if error.code == "global-stop-latched" { app.globalStopSeen(latched: true) }
                 if error.isSessionProblem { app.sessionEnded() }
             }
             app.changed()
         }
     }
 
-    /// One send. A stop that gets no answer is repeated; an answer of the server is never repeated.
-    private func post(_ robotId: Int, _ payload: [String: Any], ifMatch: String?, urgent: Bool, client: HydraClient) async throws -> [String: Any] {
+    /// What the person reads instead of the name the server knows an order by.
+    public func commandName(_ command: String) -> String {
+        let key = "command_" + command
+        let name = app.translate(key)
+        return name == key ? command : name
+    }
+
+    /// The first robot is taken as the chosen one as soon as there is one.
+    func adoptSelection() {
+        if selectedRobotId == nil { selectedRobotId = app.robots.first?.robotId }
+    }
+
+    /// One send. A stop, a safe mode order or a pause that gets no answer (or a busy or broken server) is repeated; nothing else is.
+    private func post(_ robotId: Int, _ payload: [String: Any], ifMatch: String?, urgent: Bool, client: HydraClient,
+                      stillWanted: @escaping @MainActor () -> Bool) async throws -> [String: Any] {
         var attempt = 0
         while true {
+            guard stillWanted() else { throw CommandDropped() }
             do {
                 var body = payload
                 if let command = body["command"] as? String, Contract.numbered.contains(command) { body["seq"] = app.sequence.next() }
-                return try await client.robotCommand(robotId, body, ifMatch: ifMatch, urgent: urgent)
+                return try await client.robotCommand(robotId, body, ifMatch: ifMatch, urgent: urgent, stillWanted: stillWanted)
             } catch let error as ApiError {
+                if !urgent || attempt >= 2 || !(error.isRateLimited || error.isServerError) { throw error }
+            } catch let error as CommandDropped {
                 throw error
             } catch {
                 if !urgent || attempt >= 2 { throw error }
@@ -393,32 +569,38 @@ public final class RobotControl {
         }
     }
 
-    private func postConditionally(_ command: String, robotId: Int, payload: [String: Any], client: HydraClient) async throws -> [String: Any] {
+    private func postConditionally(_ command: String, robotId: Int, payload: [String: Any], client: HydraClient,
+                                   stillWanted: @escaping @MainActor () -> Bool) async throws -> [String: Any] {
         let params = payload["params"] as? [String: Any]
-        if command == "table", !tableSupported, let params { return try await tableAsJogCommands(robotId, params, client: client) }
+        let urgent = RobotControl.isStopping(command) || RobotControl.isPause(command, params)
+        if command == "table", !tableSupported, let params { return try await tableAsJogCommands(robotId, params, client: client, stillWanted: stillWanted) }
         do {
             return try await withRevision(robotId, command) { ifMatch in
-                try await self.post(robotId, payload, ifMatch: ifMatch, urgent: command == "stop", client: client)
+                try await self.post(robotId, payload, ifMatch: ifMatch, urgent: urgent, client: client, stillWanted: stillWanted)
             }
         } catch let error as ApiError where command == "table" && error.isUnknownCommand && params != nil {
             tableSupported = false
-            return try await tableAsJogCommands(robotId, params ?? [:], client: client)
+            return try await tableAsJogCommands(robotId, params ?? [:], client: client, stillWanted: stillWanted)
         }
     }
 
-    private func tableAsJogCommands(_ robotId: Int, _ params: [String: Any], client: HydraClient) async throws -> [String: Any] {
+    private func tableAsJogCommands(_ robotId: Int, _ params: [String: Any], client: HydraClient,
+                                    stillWanted: @escaping @MainActor () -> Bool) async throws -> [String: Any] {
         var last: [String: Any] = ["success": true]
         for jog in tableAsJogs(params) {
-            last = try await post(robotId, ["command": "jog", "params": jog], ifMatch: nil, urgent: false, client: client)
+            last = try await post(robotId, ["command": "jog", "params": jog], ifMatch: nil, urgent: false, client: client, stillWanted: stillWanted)
         }
         return last
     }
 
     /// What the person reads for a failure, by what the server said.
     private func describe(_ error: Error, command: String) -> Message {
-        let values = ["command": command]
+        let name = commandName(command)
+        let values = ["command": name]
         guard let api = error as? ApiError else {
-            return command == "stop" ? Message("errStopNotConfirmed") : Message("errTxError", ["command": command, "error": "\(error)"])
+            if command == "stop" { return Message("errStopNotConfirmed") }
+            if command == "disable" { return Message("errDisableNotConfirmed") }
+            return Message("errTxError", ["command": name, "error": "\(error)"])
         }
         if command == "reset" && api.isUnknownCommand { return Message("homeResetNotSupported") }
         if api.code == "listen-only" { return Message("controlListenOnlyBanner") }
@@ -427,6 +609,7 @@ public final class RobotControl {
         if api.isRevisionMismatch { return Message("errRevisionChanged", values) }
         if api.isJogNotArmed { return Message("errJogNotArmed") }
         if api.code == "server-read-only" { return Message("errServerReadOnly", values) }
+        if api.code == "global-stop-latched" { return Message("errGlobalStopOn") }
         if api.status == 423 || api.code == "robot-disabled" { return Message("errRobotDisabled", values) }
         if api.status == 403 && api.code == "enable-not-allowed" { return Message("errEnableNotAllowed") }
         if api.status == 403 && api.code == "admin-required" { return Message("errAdminRequired") }
@@ -436,8 +619,8 @@ public final class RobotControl {
         if api.status == 409 { return Message("errRobotReserved", ["owner": detail]) }
         if api.isSessionProblem { return Message("errSessionEnded") }
         if api.status == 403 { return command == "reset" ? Message("homeResetBlockedRole") : Message("errPermissionDenied") }
-        if api.status == 400 { return Message("errCommandRejected", ["command": command, "reason": detail]) }
-        return Message("errTxError", ["command": command, "error": "HTTP \(api.status)"])
+        if api.status == 400 { return Message("errCommandRejected", ["command": name, "reason": detail]) }
+        return Message("errTxError", ["command": name, "error": "HTTP \(api.status)"])
     }
 
     /// Reads one robot again (after a 412) and shows it. A failure changes nothing.
@@ -468,31 +651,49 @@ public final class RobotControl {
         robot[key] = map
     }
 
-    /// PLAY of the robot (and its combined ones). The screen asks first when the switch is on.
+    /// PLAY of the robot (and its combined ones), from the first point: off while a trajectory runs or is paused. The screen asks first.
     @discardableResult
     public func play() -> Task<Void, Never>? {
-        guard let robot = selected else { return nil }
-        guard robot.online else { return nil }
-        return issue("play", combined: true) { value in
+        guard let robot = selected, !robot.isPlaying, !robot.isPaused else { return nil }
+        return start(robot)
+    }
+
+    /// "Start from point 1" of a paused robot. The screen always asks before it.
+    @discardableResult
+    public func restartFromFirstPoint() -> Task<Void, Never>? {
+        guard let robot = selected, robot.isPaused else { return nil }
+        return start(robot)
+    }
+
+    private func start(_ robot: RobotInfo) -> Task<Void, Never>? {
+        // a work on its way would be started under the name of the new one
+        guard robot.online, !workBusy else { return nil }
+        return issue("play", robot: robot.robotId, combined: true) { value in
             RobotControl.playback(&value, ["isPlaying": true, "playing": true, "requestStop": false, "activeStep": 0, "isFinished": false, "finished": false,
                                            "isPaused": false, "paused": false, "requestPause": false])
         }
     }
 
-    /// Pause or resume, sent as the wanted state so a combined pair never drifts apart.
+    /// Pause or resume, sent as the wanted state so a combined pair never drifts apart. A second touch while the first one has no answer does nothing.
     @discardableResult
     public func togglePause() -> Task<Void, Never>? {
-        guard let robot = selected, robot.online, robot.isPlaying else { return nil }
+        guard let robot = selected, robot.online, robot.isPlaying, !pausePending.contains(robot.robotId) else { return nil }
         let paused = !robot.isPaused
-        return issue("pause", params: ["paused": paused], combined: true) { value in
+        let id = robot.robotId
+        let task = issue("pause", params: ["paused": paused], robot: id, combined: true, finished: { [weak self] in
+            self?.pausePending.remove(id)
+            self?.app.changed()
+        }) { value in
             RobotControl.playback(&value, ["isPaused": paused, "paused": paused, "requestPause": paused, "isPlaying": true, "playing": true, "isFinished": false, "finished": false])
         }
+        if task != nil { pausePending.insert(id) }
+        return task
     }
 
-    /// Stop of the selected robot. No switch, mode, reservation or saved data holds it back.
+    /// Stop of the selected robot. No switch, mode, reservation or saved data holds it back. It is shown stopped only once the server says so.
     @discardableResult
     public func stopRobot() -> Task<Void, Never>? {
-        issue("stop", combined: true) { RobotControl.stopped(&$0) }
+        app.holdBackground(issue("stop", combined: true, applied: { RobotControl.stopped(&$0) }) { _ in })
     }
 
     /// Turns the camera of a robot on or off on the server.
@@ -510,10 +711,10 @@ public final class RobotControl {
     /// Safe mode of the selected robot only: it stops, and the server then refuses everything but STOP.
     @discardableResult
     public func disable() -> Task<Void, Never>? {
-        issue("disable") { value in
+        app.holdBackground(issue("disable", applied: { value in
             RobotControl.stopped(&value)
             value["enabled"] = false
-        }
+        }) { _ in })
     }
 
     @discardableResult
@@ -527,7 +728,13 @@ public final class RobotControl {
     public func jogBlocked(_ robotId: Int) -> Bool {
         if jogInFlight(robotId) { return true }
         guard let robot = info(robotId) else { return true }
+        if motionRefusal([robotId] + robot.combinedWith) != nil { return true }
         return !robot.online || !robot.enabled || robot.isMoving
+    }
+
+    /// A button was touched while the data is old: the person is told why nothing moves.
+    private func sayWhyBlocked(_ robot: RobotInfo) {
+        if !jogInFlight(robot.robotId), let refusal = motionRefusal([robot.robotId] + robot.combinedWith) { say(refusal) }
     }
 
     @discardableResult
@@ -555,7 +762,11 @@ public final class RobotControl {
     /// One tick of a jog button: up to three axes, dropped as a whole while the previous tick is on its way.
     @discardableResult
     public func jogXYZ(_ target: JogTarget, dx: Int, dy: Int, dz: Int, step: Double) -> [Task<Void, Never>] {
-        guard let robot = selected, !jogBlocked(robot.robotId) else { return [] }
+        guard let robot = selected else { return [] }
+        guard !jogBlocked(robot.robotId) else {
+            sayWhyBlocked(robot)
+            return []
+        }
         if target == .robot {
             var delta: [String: Double] = [:]
             for (axis, direction) in [("x", dx), ("y", dy), ("z", dz)] where direction != 0 { delta[axis] = Double(direction) * step }
@@ -585,7 +796,17 @@ public final class RobotControl {
             }
         }
         let pos = raw(robot.robotId)?["pos"] as? [String: Any] ?? [:]
-        let plan = JogPlanner.parol6(currentJoints(robot.robotId), delta: delta) { (pos[$0] as? NSNumber)?.doubleValue ?? 0 }
+        // a joint that is not told is never taken as zero
+        guard let joints = currentJoints(robot.robotId) else {
+            say("homeResetBlockedNoPose")
+            return []
+        }
+        let base = JogPlanner.baseRange(robot.model)
+        if joints[0] < base.low || joints[0] > base.high {
+            say("errJointOutsideRange")
+            return []
+        }
+        let plan = JogPlanner.parol6(joints, delta: delta) { (pos[$0] as? NSNumber)?.doubleValue ?? 0 }
         // out of reach or a long swing: nothing is sent, rather than a pose the operator did not ask for
         switch plan {
         case .outOfReach: say("errJogOutOfReach")
@@ -595,17 +816,21 @@ public final class RobotControl {
         return []
     }
 
-    private func currentJoints(_ robotId: Int) -> [Double] {
+    /// The six joints, or nil when one is missing.
+    private func currentJoints(_ robotId: Int) -> [Double]? {
         let joints = raw(robotId)?["joints"] as? [String: Any] ?? [:]
-        return (1...6).map { (joints["j\($0)"] as? NSNumber)?.doubleValue ?? 0 }
+        let values = (1...6).compactMap { (joints["j\($0)"] as? NSNumber)?.doubleValue }
+        return values.count == 6 ? values : nil
     }
 
     /// One absolute jog per axis, all with the same joints, so the stored position says where those joints put the tool.
     private func sendPosedJog(_ joints: [Double], axes: [String], values: [Double]) -> [Task<Void, Never>] {
         var named: [String: Double] = [:]
         for (index, joint) in joints.enumerated() { named["j\(index + 1)"] = joint }
+        // every one of them carries the whole pose: if one fails, the ones behind it do not leave
+        let group = Group()
         return zip(axes, values).compactMap { axis, value in
-            issue("jog", params: ["axis": axis, "amount": value, "absolute": true, "target": "robot", "joints": named]) { tree in
+            issue("jog", params: ["axis": axis, "amount": value, "absolute": true, "target": "robot", "joints": named], group: group) { tree in
                 RobotControl.set(&tree, "pos", axis, value)
                 tree["joints"] = named
             }
@@ -615,14 +840,26 @@ public final class RobotControl {
     /// Turns the base (J1) alone by one step; it stops at the real limit of the arm.
     @discardableResult
     public func jogBase(direction: Int, step: Double) -> Task<Void, Never>? {
-        guard let robot = selected, !jogBlocked(robot.robotId) else { return nil }
-        let limit = robot.model == Parol6.modelName ? Parol6.limits["j1"]! : (low: -180.0, high: 180.0)
-        let joints = raw(robot.robotId)?["joints"] as? [String: Any] ?? [:]
-        func joint(_ name: String) -> Double { (joints[name] as? NSNumber)?.doubleValue ?? 0 }
-        let next = min(limit.high, max(limit.low, joint("j1") + Double(direction) * step))
-        if next == joint("j1") { return nil }
+        guard let robot = selected else { return nil }
+        guard !jogBlocked(robot.robotId) else {
+            sayWhyBlocked(robot)
+            return nil
+        }
+        guard let joints = currentJoints(robot.robotId) else {
+            say("homeResetBlockedNoPose")
+            return nil
+        }
+        let limit = JogPlanner.baseRange(robot.model)
+        let current = joints[0]
+        // from outside the range only the way back is offered: clamping would turn one touch into a jump of many degrees
+        if (current > limit.high && direction > 0) || (current < limit.low && direction < 0) {
+            say("errJointOutsideRange")
+            return nil
+        }
+        let next = min(max(limit.high, current), max(min(limit.low, current), current + Double(direction) * step))
+        if next == current { return nil }
         var named: [String: Double] = [:]
-        for i in 1...6 { named["j\(i)"] = i == 1 ? next : joint("j\(i)") }
+        for i in 1...6 { named["j\(i)"] = i == 1 ? next : joints[i - 1] }
         if robot.model == Parol6.modelName {
             // the turn also moves the tool: send where it is now
             let turned = (1...6).map { named["j\($0)"] ?? 0 }
@@ -673,10 +910,11 @@ public final class RobotControl {
 
     public func homeResetBlock(_ robotId: Int) -> HomeResetBlock {
         let robot = info(robotId)
+        let stopped = stopInProgress || stoppingRobots[robotId] != nil || unconfirmedStops.contains(robotId)
         return HomeResetSituation(switchedOn: homeResetEnabled, connected: app.client != nil, robotOnline: robot?.online == true, robotEnabled: robot?.enabled ?? true,
-                                  robotPlaying: robot?.isPlaying == true, jogInFlight: jogInFlight(robotId), stopInProgress: stopInProgress,
+                                  robotPlaying: robot?.isPlaying == true, jogInFlight: jogInFlight(robotId), stopInProgress: stopped,
                                   needsArming: jogNeedsArming(robotId), role: role, hasPose: raw(robotId)?["pos"] is [String: Any],
-                                  serverSupports: homeResetSupported).block
+                                  serverSupports: homeResetSupported, staleData: !liveData || uncertain.contains(robotId)).block
     }
 
     /// Takes the selected robot to zero. The screen calls it after the last confirmation; the checks run again here.
@@ -838,12 +1076,16 @@ public final class RobotControl {
 
     public func linkBlocks() -> Bool { blockOnBadLink && link.blocksJog(now: now()) }
 
+    /// The held jog exists only on a server that announces it: without that the screen does not offer it.
+    public var continuousJogOffered: Bool { deadManSupported && app.client?.continuousJogAnnounced == true }
+
     public func deadManBlock(_ robotId: Int) -> DeadManBlock {
         let robot = info(robotId)
+        let stopped = stopInProgress || stoppingRobots[robotId] != nil || unconfirmedStops.contains(robotId)
         return DeadManSituation(switchedOn: deadManEnabled, connected: app.client != nil && app.linkOk, robotOnline: robot?.online == true,
-                                robotEnabled: robot?.enabled ?? true, robotPlaying: robot?.isPlaying == true, stopInProgress: stopInProgress,
+                                robotEnabled: robot?.enabled ?? true, robotPlaying: robot?.isPlaying == true, stopInProgress: stopped,
                                 needsArming: jogNeedsArming(robotId), role: role, linkBlocks: linkBlocks(),
-                                alreadyRunning: held.contains(robotId), serverSupports: deadManSupported).block
+                                alreadyRunning: held.contains(robotId), serverSupports: continuousJogOffered).block
     }
 
     /// The button went down. Nothing starts when something forbids it, and the person is told what.
@@ -862,21 +1104,27 @@ public final class RobotControl {
             say(block.textKey)
             return nil
         }
+        if let refusal = motionRefusal([robotId] + (info(robotId)?.combinedWith ?? [])) {
+            say(refusal)
+            return nil
+        }
         held.insert(robotId)
+        presses[robotId, default: 0] += 1
+        let press = presses[robotId, default: 0]
         jogClient = app.client
         app.changed()
         let signed = (direction < 0 ? -1.0 : 1.0) * velocity
         return Task { @MainActor in
             // let go (or stopped) before the start left: nothing is sent
-            guard self.held.contains(robotId) else { return }
+            guard self.held.contains(robotId), self.presses[robotId] == press else { return }
             do {
                 try await self.deadMan.start(robotId, target: target.rawValue, axis: axis, velocity: signed)
                 if !self.held.contains(robotId) { self.deadMan.release(robotId) }
             } catch {
-                self.held.remove(robotId)
+                if self.presses[robotId] == press { self.held.remove(robotId) }
                 let api = error as? ApiError
                 if api?.isUnknownCommand == true { self.deadManSupported = false }
-                self.say("errTxError", ["command": "jogStart", "error": api?.message ?? api.map { "HTTP \($0.status)" } ?? "\(error)"])
+                self.say("errTxError", ["command": self.commandName("jogStart"), "error": api?.message ?? api.map { "HTTP \($0.status)" } ?? "\(error)"])
                 self.app.changed()
             }
         }
@@ -898,7 +1146,8 @@ public final class RobotControl {
     }
 
     private func jogEnded(_ robotId: Int, _ reason: DeadManEnd, _ stopConfirmed: Bool) {
-        held.remove(robotId)
+        // the stop of an earlier press does not let go of the finger of the one that came after it
+        if !(reason == .released && deadMan.isRunning(robotId)) { held.remove(robotId) }
         if !stopConfirmed {
             say("deadManStopNotConfirmed")
         } else {
@@ -944,6 +1193,7 @@ public final class RobotControl {
         if robot?.enabled == false { return .safeMode }
         if stopInProgress { return .stopPending }
         if robot?.isPlaying == true { return .playing }
+        if !liveData || uncertain.contains(robotId) { return .stale }
         return tableMissing ? .noTable : .none
     }
 
@@ -998,9 +1248,11 @@ public final class RobotControl {
             workBusy = false
             app.changed()
         }
+        let epoch = stopEpochs[robotId] ?? 0
         do {
             let body = try await client.workBody(folder: folder, file: file)
-            guard client === app.client else { return }
+            // a STOP while the file was read: nothing of it is sent
+            guard client === app.client, epoch == (stopEpochs[robotId] ?? 0) else { return }
             guard let loaded = WorkFiles.parsePoints(body) else {
                 say("workInvalidFile", ["file": file])
                 return
@@ -1011,7 +1263,8 @@ public final class RobotControl {
                 say(block.textKey)
                 return
             }
-            let task = issue("trajectory", params: ["points": loaded.points, "selectedWorkFile": file], robot: robotId) { $0["selectedWorkFile"] = file }
+            let task = issue("trajectory", params: ["points": loaded.points, "selectedWorkFile": file], robot: robotId,
+                             applied: { $0["selectedWorkFile"] = file }) { _ in }
             await task?.value
         } catch {
             say("workLoadFailed")

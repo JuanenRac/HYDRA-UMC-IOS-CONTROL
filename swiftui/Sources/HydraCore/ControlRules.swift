@@ -238,7 +238,7 @@ public struct RevisionTracker {
 // MARK: - HOME/RESET and PLAY
 
 public enum HomeResetBlock: String, Equatable, Sendable {
-    case none, off, notConnected, offline, safeMode, moving, jogBusy, stopPending, notArmed, role, noPose, notSupported
+    case none, off, notConnected, offline, safeMode, moving, jogBusy, stopPending, notArmed, role, noPose, notSupported, stale
 
     public var textKey: String {
         switch self {
@@ -247,6 +247,7 @@ public enum HomeResetBlock: String, Equatable, Sendable {
         case .notSupported: return "homeResetNotSupported"
         case .jogBusy: return "homeResetBlockedJog"
         case .stopPending: return "homeResetBlockedStop"
+        case .stale: return "errStaleData"
         default: return "homeResetBlocked" + rawValue.prefix(1).uppercased() + rawValue.dropFirst()
         }
     }
@@ -256,9 +257,12 @@ public struct HomeResetSituation: Sendable {
     public var switchedOn, connected, robotOnline, robotEnabled, robotPlaying, jogInFlight, stopInProgress, needsArming: Bool
     public var role: String?
     public var hasPose, serverSupports: Bool
+    /// What is on screen is not a live reading.
+    public var staleData: Bool
 
     public init(switchedOn: Bool, connected: Bool, robotOnline: Bool, robotEnabled: Bool, robotPlaying: Bool, jogInFlight: Bool, stopInProgress: Bool,
-                needsArming: Bool, role: String?, hasPose: Bool, serverSupports: Bool) {
+                needsArming: Bool, role: String?, hasPose: Bool, serverSupports: Bool, staleData: Bool = false) {
+        self.staleData = staleData
         self.switchedOn = switchedOn
         self.connected = connected
         self.robotOnline = robotOnline
@@ -281,6 +285,7 @@ public struct HomeResetSituation: Sendable {
         if !robotOnline { return .offline }
         if !robotEnabled { return .safeMode }
         if stopInProgress { return .stopPending }
+        if staleData { return .stale }
         if robotPlaying { return .moving }
         if jogInFlight { return .jogBusy }
         if needsArming { return .notArmed }
@@ -311,7 +316,8 @@ public struct HomeResetConfirmation {
     public mutating func cancel() { accepted = 0 }
 }
 
-public func playNeedsConfirmation(askBeforePlay: Bool, robotIsPlaying: Bool) -> Bool { askBeforePlay && !robotIsPlaying }
+/// PLAY asks when the person wants it, and always when more than one robot is going to move.
+public func playNeedsConfirmation(askBeforePlay: Bool, movingRobots: Int) -> Bool { askBeforePlay || movingRobots > 1 }
 
 // MARK: - Link health
 
@@ -353,13 +359,14 @@ public struct LinkHealth {
 // MARK: - Work files
 
 public enum WorkBlock: String, Equatable, Sendable {
-    case none, notConnected, offline, safeMode, playing, stopPending, role, noTable, notSupported
+    case none, notConnected, offline, safeMode, playing, stopPending, role, noTable, notSupported, stale
 
     public var textKey: String {
         switch self {
         case .notConnected: return "errNotConnected"
         case .notSupported: return "workNotSupported"
         case .stopPending: return "workBlockedStop"
+        case .stale: return "errStaleData"
         default: return "workBlocked" + rawValue.prefix(1).uppercased() + rawValue.dropFirst()
         }
     }
@@ -399,7 +406,7 @@ public enum WorkFiles {
             var out: [String: Any] = [:]
             for field in pointFields {
                 guard let value = point[field] else { continue }
-                guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(), number.doubleValue.isFinite else { return nil }
+                guard let number = value as? NSNumber, !isJsonBool(number), number.doubleValue.isFinite else { return nil }
                 out[field] = number.doubleValue
             }
             if let motion = point["motionType"] {

@@ -27,8 +27,16 @@ final class CellServer: @unchecked Sendable {
 
     var settings: String {
         #"{"controllers":[{"id":"c1","robots":[{"id":1,"name":"A1","model":"\#(model)","online":\#(online),"enabled":\#(enabled),"hasXYTable":\#(hasTable),"#
-            + #""pos":{"x":200,"y":0,"z":0},"joints":{"j1":0},"playbackState":{"isPlaying":\#(playing)},"valves":[false,false]},{"id":2,"name":"A2","online":true,"pos":{"x":0,"y":0,"z":0}}]}]}"#
+            + #""pos":{"x":200,"y":0,"z":0},"joints":\#(joints),"combinedWith":\#(combined),"playbackState":{"isPlaying":\#(playing),"isPaused":\#(paused)},"valves":[false,false]},"#
+            + #"{"id":2,"name":"A2","online":true,"pos":{"x":0,"y":0,"z":0}}]}]}"#
     }
+
+    /// A pose away from the zero position, with the six joints.
+    var joints = #"{"j1":0,"j2":-25,"j3":20,"j4":0,"j5":0,"j6":0}"#
+    var combined = "[]"
+    var paused = false
+    /// What the server says it holds while a button is held.
+    var continuousJog = true
 
     private var token: String {
         let payload = Data(#"{"role":"\#(role)"}"#.utf8).base64EncodedString().replacingOccurrences(of: "=", with: "")
@@ -39,7 +47,7 @@ final class CellServer: @unchecked Sendable {
         guard request.url.hasPrefix("https://") else { throw TransportError.unreachable }
         let path = URL(string: request.url)?.path ?? ""
         switch path {
-        case "/api/hydra-info": return reply(200, infoJson)
+        case "/api/hydra-info": return reply(200, #"{"remoteApiVersion":2,"hostname":"demo-cell","robotCount":2,"continuousJog":\#(continuousJog)}"#)
         case "/api/login": return reply(200, #"{"success":true,"token":"\#(token)","refreshToken":"r1"}"#)
         case "/api/settings": return reply(200, settings)
         case "/api/stop-all": return reply(stopAllStatus, stoppedJson)

@@ -97,6 +97,10 @@ struct LockedView: View {
             .frame(maxWidth: 520)
         }
         .task { unlock() }
+        .alert(model.tr("lockedStopQuestion"), isPresented: $model.askLockedStop) {
+            Button(model.tr("stopAllLabel"), role: .destructive) { model.stopAllFromLock() }
+            Button(model.tr("commonCancel"), role: .cancel) {}
+        }
     }
 }
 

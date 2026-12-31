@@ -117,8 +117,12 @@ public final class HydraClient {
     public var motionPreset: () -> String? = { nil }
     /// Whether this server was last seen to take motion requests of version 2.0 (false until it says so).
     public private(set) var motionAnnounced = false
-    /// Renews the session and returns the new token, or nil when it cannot be renewed.
-    public var tokenRenewer: (() async -> String?)?
+    /// Renews the session.
+    public var tokenRenewer: (() async -> Renewal)?
+    /// Whether this server says it holds a jog that goes on while a button is held (and stops by itself when the phone stops asking).
+    public private(set) var continuousJogAnnounced = false
+    /// Whether this client already heard what the server announces.
+    public private(set) var infoRead = false
 
     public init(address: ServerAddress, transport: HttpTransport, tlsSettings: @escaping () -> TlsSettings, appVersion: String, controllerId: String, useTls: Bool = false) {
         self.address = address
@@ -173,6 +177,8 @@ public final class HydraClient {
         do {
             let response = try await send(request)
             guard response.status == 200, let json = HydraClient.object(response.body), json["remoteApiVersion"] != nil else { return (nil, nil) }
+            continuousJogAnnounced = json["continuousJog"] as? Bool == true
+            infoRead = true
             return (json, nil)
         } catch {
             return (nil, error as? TransportError)
@@ -200,7 +206,8 @@ public final class HydraClient {
     }
 
     /// A request with the session: an expired one is renewed once and the request repeated once.
-    func authed(method: String, path: String, headers: [String: String] = [:], body: Data? = nil, timeout: TimeInterval) async throws -> [String: Any] {
+    func authed(method: String, path: String, headers: [String: String] = [:], body: Data? = nil, timeout: TimeInterval,
+                stillWanted: (@MainActor () -> Bool)? = nil) async throws -> [String: Any] {
         func attempt() async throws -> [String: Any] {
             var all = clientHeaders.merging(headers) { _, new in new }.merging(authHeaders) { _, new in new }
             if body != nil { all["Content-Type"] = "application/json" }
@@ -209,9 +216,20 @@ public final class HydraClient {
         do {
             return try await attempt()
         } catch let error as ApiError where error.isSessionProblem {
-            guard let renewer = tokenRenewer, let token = await renewer() else { throw error }
-            authToken = token
+            try await renewSession(after: error)
+            // a STOP may have arrived while the session was renewed: what it took away is not sent again
+            if let stillWanted, !stillWanted() { throw CommandDropped() }
             return try await attempt()
+        }
+    }
+
+    /// Takes a new token, or throws: the refusal itself when the session is over, `unreachable` when the server could not be asked.
+    func renewSession(after error: ApiError) async throws {
+        guard let renewer = tokenRenewer else { throw error }
+        switch await renewer() {
+        case .renewed(let token): authToken = token
+        case .refused: throw error
+        case .unreachable: throw TransportError.unreachable
         }
     }
 
@@ -279,25 +297,28 @@ public final class HydraClient {
     private var controllerHeaders: [String: String] { ["X-Controller-Id": controllerId] }
 
     /// A write of control: the controller id in the header and in the body, and the revision when one is given.
-    private func control(_ path: String, _ body: [String: Any], ifMatch: String?, timeout: TimeInterval) async throws -> [String: Any] {
+    private func control(_ path: String, _ body: [String: Any], ifMatch: String?, timeout: TimeInterval,
+                         stillWanted: (@MainActor () -> Bool)? = nil) async throws -> [String: Any] {
         var headers = controllerHeaders
         if let ifMatch { headers["If-Match"] = ifMatch }
         var full = body
         full["controllerId"] = controllerId
-        return try await authed(method: "POST", path: path, headers: headers, body: HydraClient.json(full), timeout: timeout)
+        return try await authed(method: "POST", path: path, headers: headers, body: HydraClient.json(full), timeout: timeout, stillWanted: stillWanted)
     }
 
-    public func robotCommand(_ robotId: Int, _ payload: [String: Any], ifMatch: String?, urgent: Bool) async throws -> [String: Any] {
+    public func robotCommand(_ robotId: Int, _ payload: [String: Any], ifMatch: String?, urgent: Bool,
+                             stillWanted: (@MainActor () -> Bool)? = nil) async throws -> [String: Any] {
         let timeout: TimeInterval = urgent ? 2 : 5
         // The motion request of version 2.0 when it is on here and the server announces it (MotionPresets).
         guard let preset = motionPreset(), motionAnnounced, let motion = MotionPresets.request(for: payload, preset: preset) else {
-            return try await control("/api/robot/\(robotId)/command", payload, ifMatch: ifMatch, timeout: timeout)
+            return try await control("/api/robot/\(robotId)/command", payload, ifMatch: ifMatch, timeout: timeout, stillWanted: stillWanted)
         }
         // The body of the version 2.0 request is closed: the controller goes in its header only.
         var headers = controllerHeaders
         if let ifMatch { headers["If-Match"] = ifMatch }
         do {
-            return try await authed(method: "POST", path: "/api/robot/\(robotId)/motion", headers: headers, body: HydraClient.json(motion), timeout: timeout)
+            return try await authed(method: "POST", path: "/api/robot/\(robotId)/motion", headers: headers, body: HydraClient.json(motion),
+                                    timeout: timeout, stillWanted: stillWanted)
         } catch let error as ApiError where error.code == "motion-v2-disabled" {
             // Switched off on the server in the meantime: nothing moved, and the next command goes out in version 1.
             motionAnnounced = false
@@ -372,8 +393,7 @@ public final class HydraClient {
         do {
             return try await attempt()
         } catch let error as ApiError where error.isSessionProblem {
-            guard let renewer = tokenRenewer, let token = await renewer() else { throw error }
-            authToken = token
+            try await renewSession(after: error)
             return try await attempt()
         }
     }
@@ -428,6 +448,11 @@ public final class HydraClient {
 
     public func stopAll() async throws -> [String: Any] {
         try await authed(method: "POST", path: "/api/stop-all", timeout: 2)
+    }
+
+    /// Lets the robots move again after a global stop. Only an administrator can.
+    public func releaseStopAll() async throws {
+        _ = try await authed(method: "POST", path: "/api/stop-all/release", timeout: 5)
     }
 
     /// The per-robot stop, used when the global one is not available.

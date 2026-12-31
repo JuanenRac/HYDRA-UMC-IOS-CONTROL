@@ -20,7 +20,7 @@ public enum MotionPresets {
 
     /// A number that is finite and not a boolean.
     private static func finite(_ value: Any?) -> Bool {
-        guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else { return false }
+        guard let number = value as? NSNumber, !isJsonBool(number) else { return false }
         return number.doubleValue.isFinite
     }
 

@@ -13,3 +13,4 @@
 "watch.stop.sent" = "已请求 STOP";
 "watch.stop.refused" = "手机未接受 STOP";
 "watch.stop.unreachable" = "无法连接手机。STOP 未发送。";
+"watch.stop.unconfirmed" = "手机没有回应：STOP 未确认。请再按一次，或使用物理急停。";
