@@ -576,6 +576,14 @@ public final class RobotControl {
             say("errJogNoKinematics")
             return []
         }
+        // the step is held to the limit of the model here: the pose goes as absolute values, which the limit per step does not see
+        let limits = safety[robot.robotId]?.jog
+        for amount in delta.values {
+            if let exceeded = jogLimitExceeded(amount, limits) {
+                say("errJogOverLimit", ["limit": formatLimit(exceeded)])
+                return []
+            }
+        }
         let pos = raw(robot.robotId)?["pos"] as? [String: Any] ?? [:]
         let plan = JogPlanner.parol6(currentJoints(robot.robotId), delta: delta) { (pos[$0] as? NSNumber)?.doubleValue ?? 0 }
         // out of reach or a long swing: nothing is sent, rather than a pose the operator did not ask for

@@ -108,6 +108,18 @@ final class ControlTests: XCTestCase {
         XCTAssertNil(rig.error)
     }
 
+    func testAParol6StepAboveTheLimitOfTheModelIsNotSent() async {
+        let server = CellServer()
+        server.model = Parol6.modelName
+        server.maxAmount = 5
+        let rig = await ControlRig(server)
+        await rig.control.refreshAccess()
+        XCTAssertTrue(rig.control.jogXYZ(.robot, dx: 1, dy: 0, dz: 0, step: 10).isEmpty)
+        XCTAssertEqual(rig.error, "errJogOverLimit")
+        XCTAssertTrue(rig.control.jog(.robot, axis: "x", amount: 10).isEmpty)
+        XCTAssertTrue(rig.commands.isEmpty)
+    }
+
     func testAJogAboveTheLimitOfTheModelIsNotSent() async {
         let server = CellServer()
         server.maxAmount = 5
