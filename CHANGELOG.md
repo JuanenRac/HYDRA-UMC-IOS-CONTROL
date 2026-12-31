@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- READMEs: the line about HYDRA-UMC-WATCH says it has not run on a physical watch yet.
+
 ## [0.4.3] - STOP goes first and nothing moves without live data (source only, not tried on an iPhone)
 
 This version is published as source code only. It has not been tried on an iPhone: the evidence is the continuous integration and pretend servers.
