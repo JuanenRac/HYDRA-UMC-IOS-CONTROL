@@ -19,7 +19,7 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/UI-SwiftUI-0D96F6.svg" alt="UI">
   <img src="https://img.shields.io/badge/Language-Swift-F05138.svg" alt="Language">
   <img src="https://img.shields.io/badge/Platform-iOS-000000.svg" alt="Platform">
-  <img src="https://img.shields.io/badge/Tests-246%20passing-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-248%20passing-2ea44f.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.4.2-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-functional-0F6CBD.svg" alt="Maturity">
 </p>
@@ -38,7 +38,7 @@ Uma app para iPhone e iPad, escrita em SwiftUI, que controla os robôs da plataf
 |---|---|
 | Versão | `0.4.2` |
 | Maturidade | Funcional |
-| Testes | 246 (`swift test --package-path swiftui`) |
+| Testes | 248 (`swift test --package-path swiftui`) |
 | Tecnologia | Swift 5.9 / SwiftUI |
 | Destino | Um iPhone ou iPad |
 | Em hardware real | Só simulado: testado com emuladores, dublês de teste ou simuladores; não há registo de execução em hardware real para esta versão |
@@ -54,7 +54,7 @@ Cada linha é uma parte deste repositório e a luz diz até onde chega hoje. É 
 | Área | Estado | O que significa aqui |
 |---|---|---|
 | Software | 🟡 | Funciona para o seu propósito principal; a verificação de honestidade deste README lista o que ainda falta |
-| Testes | 🟡 | 258 testes automáticos: os 246 das regras correm em Linux a cada alteração, os 12 de ecrã em macOS só quando iniciados à mão |
+| Testes | 🟡 | 260 testes automáticos: 247 das regras correm em Linux a cada alteração, os 12 de ecrã e 1 teste de bancada do servidor em macOS só quando iniciados à mão |
 | Hardware real | 🟠 | Só simulado: testado com emuladores, dublês de teste ou simuladores; não há registo de execução em hardware real para esta versão |
 | Interface e protocolos | 🟡 | As rotas ou mensagens que oferece estão documentadas e testadas com um cliente; ainda nem todos os clientes as usaram |
 | Integração | 🟠 | As suas mensagens e rotas são verificadas contra os contratos partilhados do SDK; ainda não funcionou em conjunto com o equipamento real |
@@ -124,7 +124,7 @@ cd swiftui && xcodegen generate    # makes the Xcode project from project.yml
 
 ## 🧪 Testes
 
-246 testes automáticos correm com `swift test --package-path swiftui`. Não precisam de hardware nem de nada fora desta máquina.
+248 testes automáticos correm com `swift test --package-path swiftui`. Não precisam de hardware nem de nada fora desta máquina.
 
 A CI executa `HYDRA_UMC_CI=1 python tools/ci_validate.py`, que verifica o manifesto, os documentos, os oito README e as imagens.
 
