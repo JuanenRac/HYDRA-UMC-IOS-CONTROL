@@ -68,14 +68,28 @@ final class PhoneBackground: BackgroundKeeper {
     nonisolated init() {}
 
     func begin() -> () -> Void {
-        var id = UIBackgroundTaskIdentifier.invalid
-        let end: () -> Void = {
-            guard id != .invalid else { return }
-            UIApplication.shared.endBackgroundTask(id)
-            id = .invalid
+        let task = BackgroundTask()
+        task.start()
+        return { task.end() }
+    }
+}
+
+/// One stretch of extra time, ended once: by the work that is done or by the system when the time runs out.
+@MainActor
+private final class BackgroundTask {
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    func start() {
+        // the system calls this on the main thread
+        id = UIApplication.shared.beginBackgroundTask(withName: "hydra-stop") {
+            MainActor.assumeIsolated { self.end() }
         }
-        id = UIApplication.shared.beginBackgroundTask(withName: "hydra-stop", expirationHandler: end)
-        return end
+    }
+
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
     }
 }
 
