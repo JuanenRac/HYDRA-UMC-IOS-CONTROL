@@ -19,7 +19,7 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/UI-SwiftUI-0D96F6.svg" alt="UI">
   <img src="https://img.shields.io/badge/Language-Swift-F05138.svg" alt="Language">
   <img src="https://img.shields.io/badge/Platform-iOS-000000.svg" alt="Platform">
-  <img src="https://img.shields.io/badge/Tests-224%20passing-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-246%20passing-2ea44f.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.4.2-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-functional-0F6CBD.svg" alt="Maturity">
 </p>
@@ -38,7 +38,7 @@ SwiftUI で書かれた iPhone / iPad アプリです。稼働中の [HYDRA-UMC-
 |---|---|
 | バージョン | `0.4.2` |
 | 成熟度 | 機能する |
-| テスト | 224 (`swift test --package-path swiftui`) |
+| テスト | 246 (`swift test --package-path swiftui`) |
 | 技術 | Swift 5.9 / SwiftUI |
 | 対象 | iPhone または iPad |
 | 実機での確認 | シミュレーションのみ：エミュレーター、模擬部品、シミュレーターで試験済み。このバージョンについて実機での動作記録はありません |
@@ -54,7 +54,7 @@ SwiftUI で書かれた iPhone / iPad アプリです。稼働中の [HYDRA-UMC-
 | 領域 | 状態 | ここでの意味 |
 |---|---|---|
 | ソフトウェア | 🟡 | 主な目的では動作します。足りない点はこの README の正直さの確認に書かれています |
-| テスト | 🟡 | 自動テスト 224 件を記録済み。正確な件数、または変更のたびに実行するワークフローはまだ確認されていません |
+| テスト | 🟡 | 自動テスト 258 件。ルールの 246 件は変更のたびに Linux で、画面の 12 件は手動で開始したときのみ macOS で実行します |
 | 実機 | 🟠 | シミュレーションのみ：エミュレーター、模擬部品、シミュレーターで試験済み。このバージョンについて実機での動作記録はありません |
 | インターフェースとプロトコル | 🟡 | 提供するルートやメッセージは文書化され、クライアントで試験済みです。すべてのクライアントがまだ使ったわけではありません |
 | 連携 | 🟠 | メッセージとルートは SDK の共通契約に照らして検証されていますが、実機と一緒に動かしたことはありません |
@@ -108,6 +108,7 @@ SwiftUI で書かれた iPhone / iPad アプリです。稼働中の [HYDRA-UMC-
 | `GET /api/hydra-info` | 検索時に本物のサーバーを判別 |
 | `POST /api/robot/{id}/command`, `/claim`, `/release` | 1 台への個別コマンドと予約 |
 | `POST /api/stop-all` | 全体 STOP |
+| `POST /api/stop-all/release` | 全体 STOP を解除してロボットを再び動かせるようにする(管理者) |
 | WebSocket `/ws`, Bonjour `_hydra._tcp` | 状態のライブ更新とサーバー探索 |
 
 ## 🚀 クイックスタート
@@ -123,7 +124,7 @@ cd swiftui && xcodegen generate    # makes the Xcode project from project.yml
 
 ## 🧪 テスト
 
-`swift test --package-path swiftui` で自動テスト 224 件を実行します。 ハードウェアも、このマシンの外にあるものも必要ありません。
+`swift test --package-path swiftui` で自動テスト 246 件を実行します。 ハードウェアも、このマシンの外にあるものも必要ありません。
 
 CI は `HYDRA_UMC_CI=1 python tools/ci_validate.py` を実行し、マニフェスト、文書、8 つの README、図を検査します。
 
@@ -207,7 +208,7 @@ HYDRA-UMC-IOS-CONTROL/
 - **[HYDRA-UMC-BRIDGE-UAV](https://github.com/JuanenRac/HYDRA-UMC-BRIDGE-UAV)** — MAVLink コマンド送信機能を持つ、カメラ搭載 UAV の調整境界(エミュレーターに対してのみテスト済み)。
 
 **直接関連**
-- **[HYDRA-UMC-WATCH](https://github.com/JuanenRac/HYDRA-UMC-WATCH)** — 触覚アラートのパターンとペアリング済みスマートフォンへの音声リレーを備えた WearOS コンパニオンアプリ(物理的なウォッチではまだ実行していない)。HYDRA-UMC-ANDROID-CONTROL の手首用コンパニオン（WearOS のみ。この iOS アプリの Apple Watch 版は書かれていますが、まだビルドされていません）。
+- **[HYDRA-UMC-WATCH](https://github.com/JuanenRac/HYDRA-UMC-WATCH)** — 触覚アラートのパターンとペアリング済みスマートフォンへの音声リレーを備えた WearOS コンパニオンアプリ。HYDRA-UMC-ANDROID-CONTROL の手首用コンパニオン（WearOS のみ。この iOS アプリの Apple Watch 版は書かれていますが、まだビルドされていません）。
 - **[HYDRA-UMC-HIL-BRIDGE](https://github.com/JuanenRac/HYDRA-UMC-HIL-BRIDGE)** — シミュレーションと実機の間にソフトウェアの衝突インターロックを備えたハードウェア・イン・ザ・ループのルーター(実機なしでテスト済み)。本アプリからデジタルツインをハードウェア・イン・ザ・ループでリモート制御できるブリッジ。
 
 **エコシステムの他のプロジェクト**
