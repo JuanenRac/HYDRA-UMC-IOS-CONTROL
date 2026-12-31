@@ -497,7 +497,7 @@ final class AdminClientTests: XCTestCase {
         XCTAssertEqual(rig.controller.telemetry, [])
     }
 
-    func testAnAuthorityIsKeptOnlyAsOneCertificateInDate() {
+    func testAnAuthorityIsKeptOnlyAsOneCertificateInDate() async {
         func shell(from: String, to: String) -> Data {
             func element(_ tag: UInt8, _ content: [UInt8]) -> [UInt8] { [tag, UInt8(content.count)] + content }
             let validity = element(0x30, element(0x17, Array(from.utf8)) + element(0x17, Array(to.utf8)))
@@ -584,7 +584,7 @@ final class AccountSwitchTests: XCTestCase {
         XCTAssertEqual(app.message, Message("settingsStrongBiometricFailed"))
     }
 
-    func testDictationAndItsOnlineWayStartOffAndOnlineFollowsTheSwitch() {
+    func testDictationAndItsOnlineWayStartOffAndOnlineFollowsTheSwitch() async {
         let prefs = MemoryPrefs()
         let app = controller(StrictSecrets(), prefs: prefs)
         XCTAssertFalse(app.dictationEnabled)

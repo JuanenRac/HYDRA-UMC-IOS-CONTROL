@@ -88,7 +88,7 @@ final class StopTests: XCTestCase {
         XCTAssertNil(rig.controller.stopResult)
     }
 
-    func testOnlyAServerErrorCountsAsOne() {
+    func testOnlyAServerErrorCountsAsOne() async {
         for status in [500, 502, 503, 599] { XCTAssertTrue(ApiError(status: status).isServerError, "status \(status)") }
         for status in [200, 400, 404, 429, 499, 600] { XCTAssertFalse(ApiError(status: status).isServerError, "status \(status)") }
     }
@@ -162,7 +162,7 @@ final class StopTests: XCTestCase {
         XCTAssertEqual(rig.controller.message?.key, "errStopSessionEnded")
     }
 
-    func testAnswerParsingKeepsDoubtsVisible() {
+    func testAnswerParsingKeepsDoubtsVisible() async {
         let result = StopAllResult(json: ["success": true, "persisted": false, "robots": [["robotId": 3, "stopped": true, "reservedBy": "ana"]]])
         XCTAssertEqual(result.stoppedCount, 1)
         XCTAssertEqual(result.robots[0].name, "3")
@@ -171,12 +171,12 @@ final class StopTests: XCTestCase {
         XCTAssertTrue(StopAllResult(json: [:]).needsAttention)
     }
 
-    func testSequenceAlwaysRises() {
+    func testSequenceAlwaysRises() async {
         let sequence = CommandSequence(clock: { 100 })
         XCTAssertEqual([sequence.next(), sequence.next(), sequence.next()], [100, 101, 102])
     }
 
-    func testStopPlacement() {
+    func testStopPlacement() async {
         let button = StopLayout.button(screenWidth: 390, safeTop: 47, safeRight: 0)
         XCTAssertEqual(button, StopLayout.Frame(x: 274, y: 53, width: 104, height: 48))
         let banner = StopLayout.banner(screenWidth: 390, screenHeight: 844, safeTop: 47, contentHeight: 900)
@@ -184,7 +184,7 @@ final class StopTests: XCTestCase {
         XCTAssertLessThanOrEqual(banner.height, 844 * 0.4 + 0.001)
     }
 
-    func testTheBarHasFivePlacesAndControlCarriesTheRoundStop() {
+    func testTheBarHasFivePlacesAndControlCarriesTheRoundStop() async {
         XCTAssertEqual(MainTab.allCases, [.home, .control, .cameras, .alerts, .more])
         XCTAssertEqual(MainTab.allCases.filter(\.hasRoundStop), [.control])
     }

@@ -53,7 +53,7 @@ final class SafetyFlowTests: XCTestCase {
         XCTAssertTrue(rig.commands.isEmpty)
     }
 
-    func testTheBaseRangeOfEachModel() {
+    func testTheBaseRangeOfEachModel() async {
         XCTAssertEqual(JogPlanner.baseRange("UR5e (6-DOF)").high, 360)
         XCTAssertEqual(JogPlanner.baseRange("AR4 (6-DOF)").high, 170)
         XCTAssertEqual(JogPlanner.baseRange("something else").high, 180)
@@ -183,7 +183,7 @@ final class SafetyFlowTests: XCTestCase {
         XCTAssertFalse(rig.controller.globalStopLatched)
     }
 
-    func testEveryPermissionTextExistsInEveryLanguage() throws {
+    func testEveryPermissionTextExistsInEveryLanguage() async throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let project = try String(contentsOf: root.appendingPathComponent("project.yml"), encoding: .utf8)
         let keys = project.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }

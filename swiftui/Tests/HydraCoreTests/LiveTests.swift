@@ -139,7 +139,7 @@ final class LiveTests: XCTestCase {
         XCTAssertTrue(rig.timers.waiting.isEmpty)
     }
 
-    func testTheCopyOfOneAccountIsNeverShownToAnother() {
+    func testTheCopyOfOneAccountIsNeverShownToAnother() async {
         let cache = MemoryCache()
         let states = StateCache(store: cache)
         let address = ServerAddress(host: "192.168.1.50", port: 3000)
@@ -197,7 +197,7 @@ final class LiveTests: XCTestCase {
         }
     }
 
-    func testTheWorstThingWinsOnHome() {
+    func testTheWorstThingWinsOnHome() async {
         func robot(_ values: [String: Any]) -> RobotInfo { RobotInfo(controllerId: "c1", robotId: 1, raw: values) }
         let moving = robot(["online": true, "playbackState": ["isPlaying": true]])
         let away = robot(["online": false])
