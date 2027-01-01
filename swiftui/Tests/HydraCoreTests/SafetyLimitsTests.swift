@@ -130,6 +130,9 @@ final class SafetyLimitsTests: XCTestCase {
         XCTAssertEqual(lowers { $0.defaultBedMaxC = "120" }, [.bedLimitRaised])
         // removing the limit of a model falls back to the default, which may be higher
         XCTAssertEqual(lowers { $0.rows = [] }, [.jogLimitRaised, .bedLimitRaised])
+        // a new row may raise what one model had through the default
+        XCTAssertEqual(lowers { $0.rows.append(SafetyModelRow(model: "ar4", maxAmount: "1000")) }, [.jogLimitRaised])
+        XCTAssertEqual(lowers { $0.rows.append(SafetyModelRow(model: "ur5", bedMaxC: "200")) }, [.bedLimitRaised])
         // tightening asks nothing
         XCTAssertEqual(lowers { $0.armTtlSeconds = "10"; $0.auditMotionSeconds = "5"; $0.defaultMaxAmount = "50"; $0.defaultBedMaxC = "100" }, [])
         for lowering in SafetyLowering.allCases { XCTAssertFalse(lowering.textKey.isEmpty) }

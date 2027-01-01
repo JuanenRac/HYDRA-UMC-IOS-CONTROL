@@ -506,7 +506,8 @@ final class AdminClientTests: XCTestCase {
         }
         func pem(_ der: Data) -> String { "-----BEGIN CERTIFICATE-----\n" + der.base64EncodedString() + "\n-----END CERTIFICATE-----" }
         let inDate = Date(timeIntervalSince1970: 1_780_000_000)
-        let good = pem(shell(from: "260101000000Z", to: "270101000000Z"))
+        // part of this test reads the real clock, so the end of the window has to stay far ahead
+        let good = pem(shell(from: "260101000000Z", to: "491231235959Z"))
         XCTAssertNotNil(CertificateAuthority.der(fromPem: good, now: inDate))
         XCTAssertNil(CertificateAuthority.der(fromPem: pem(shell(from: "200101000000Z", to: "210101000000Z")), now: inDate))
         XCTAssertNil(CertificateAuthority.der(fromPem: good + "\n" + good, now: inDate))
