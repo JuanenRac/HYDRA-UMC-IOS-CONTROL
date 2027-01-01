@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- Tests: a STOP while a PLAY waits for a new session, a refused diagonal, newer data of the server after a failed order, safe mode without an answer, a renewal with no network, PLAY while a work is loading, the safe mode sentences in eight languages and a new per-model safety limit.
 - READMEs: the line about HYDRA-UMC-WATCH says it has not run on a physical watch yet.
 
 ## [0.4.3] - STOP goes first and nothing moves without live data (source only, not tried on an iPhone)
